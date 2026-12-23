@@ -52,3 +52,9 @@ Every push / PR runs:
    - Metric: **Mean Absolute Error (MAE)** and **Spearman rank correlation** vs. your manual 0–10 scores.
    - Track every prompt/model change with experiment metadata (model version, latency, cost per image).
 4. **Human-in-the-Loop UX:** Always display AI scores as *suggestions* alongside your editable score and confidence range.
+
+### Baseline Smoke Test (2026-12-23)
+- **Model:** `moondream:latest` (1.7 GB, local Ollama, `prompt_version: "rubric-v1"`).
+- **Latency:** `5.85 s` locally on Apple Silicon (synthetic screenshot `05-compare-face-desktop.png`, `zone: "face"`).
+- **Result:** Valid JSON with all 5 `face` keys (`chubbiness: 0.6`, `jawline: 0.7`, `puffiness: 0.8`, `energy: 0.8`, `refreshed: 0.9`).
+- **Finding:** Emitted `0–1`-range floats instead of `0–10` scores — next benchmark should compare `moondream` against a larger local VLM (e.g. `qwen2.5vl` or `llama3.2-vision`) on real labeled check-ins using `apps/ml/eval.py`.
