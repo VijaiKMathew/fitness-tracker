@@ -287,3 +287,54 @@ test.describe("account mode", () => {
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 });
+
+test.describe("capture studio", () => {
+  test.use({ permissions: ["camera"] });
+
+  test("camera photo with self-timer, then bulk import with crop", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Display Name").fill("Studio");
+    await page.getByRole("button", { name: /Create & Sign In/ }).click();
+    await nav(page, "Capture");
+    await page.getByRole("button", { name: "Use camera" }).click();
+    await page.getByRole("button", { name: "Take photo" }).click();
+    await expect(page.getByAltText("Selected photo preview")).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Save Photo Check-in" }).click();
+    await expect(page.getByText("Saved your Abs check-in.")).toBeVisible();
+
+    await page.getByText("Bulk import older photos").click();
+    const file = await png(page);
+    await page.getByLabel("Choose several photos").setInputFiles([file, { ...file, name: "b.png" }]);
+    await expect(page.getByLabel(/Baseline overlay/)).toBeVisible();
+    await page.getByLabel("Zoom").fill("1.5");
+    await page.getByRole("button", { name: "Save and next" }).click();
+    await expect(page.getByText(/1 to go/)).toBeVisible();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await nav(page, "Vault");
+    await expect(page.getByRole("heading", { name: "Saved Check-ins (2)" })).toBeVisible();
+    await expect.poll(() => loadedImages(page)).toBe(2);
+  });
+
+  test("an AI suggestion is shown beside yours and saved only on request", async ({ page }) => {
+    await page.route("**/api/photos/*/suggest", (route) =>
+      route.fulfill({
+        json: { photoId: "x", model: "test-model", scores: { leanness: 8, bloating: 2, definition: 7, tightness: 6 } },
+      })
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: /New here/ }).click();
+    await page.getByLabel("Email").fill("four@example.test");
+    await page.getByLabel(/^Password/).fill("test-pass-123");
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await addPhoto(page, "2026-12-01");
+    await nav(page, "Vault");
+    await page.getByRole("button", { name: "Suggest score" }).click();
+    await expect(page.getByText(/AI 8 · yours not rated/)).toBeVisible();
+    await page.reload();
+    await nav(page, "Vault");
+    await expect(page.locator(".badge", { hasText: /^Not rated$/ })).toBeVisible();
+    await page.getByRole("button", { name: "Suggest score" }).click();
+    await page.getByRole("button", { name: "Use AI scores" }).click();
+    await expect(page.getByText(/AI scores accepted/)).toBeVisible();
+  });
+});

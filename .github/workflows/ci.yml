@@ -15,7 +15,12 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
+      - uses: astral-sh/setup-uv@v5
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:api
+      - run: npm run test:ml
       - run: npm run build
+      # Uses the Chrome that ships with the runner.
+      - run: npm run test:e2e

@@ -13,7 +13,12 @@ export default defineConfig({
   testDir: "./tests/e2e",
   workers: 1,
   reporter: [["list"]],
-  use: { baseURL: `http://127.0.0.1:${port}`, channel: "chrome" },
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    channel: "chrome",
+    // A synthetic camera, so capture can be tested without hardware.
+    launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+  },
   webServer: [
     {
       command: `uv run --python 3.12 --with-requirements requirements.txt uvicorn app.main:app --port ${apiPort}`,
