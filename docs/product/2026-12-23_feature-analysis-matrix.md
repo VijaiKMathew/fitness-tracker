@@ -20,9 +20,9 @@
 | **Historical Trend Charts + Recomposition Detector** | High | Low | P1 | **Done** | Weight EMA + 4-zone charts + auto banner |
 | **JSON Export / Import Backup** | Medium | Low | P1 | **Done** | Includes images and habits; validated on import |
 | **PWA (`manifest`, `sw.js`, `icon`) + `ErrorBoundary` + Capacitor Config** | High | Low | P1/P2 | **Partial** | Offline does not work; Android install not verified |
-| **Dockerfile + GitHub Actions CI + `vercel.json`** | High (Skill) | Low | P2 | **Partial** | CI passed once; Docker build not verified |
+| **Dockerfile + GitHub Actions CI + `vercel.json`** | High (Skill) | Low | P2 | **Done** | CI passes; image builds and serves locally |
 | **FastAPI + Local Ollama Vision Service (`apps/ml`)** | High | Medium | P3/P4 | **Scaffold** | `/health` & `/analyze` ready; UI wiring pending |
-| **Bug fixes (backup, dates, EMA, unrated scores, Docker, 320px test)** | **Very High** | Low | **P1.1** | **Partial** | Docker build not verified |
+| **Bug fixes (backup, dates, EMA, unrated scores, Docker, 320px test)** | **Very High** | Low | **P1.1** | **Done** | |
 | **Storage interface + split `App.tsx`** | High | Medium | **P1.2** | Planned | Prerequisite for the API |
 | **Backend `apps/api` (FastAPI + SQLite, accounts, photo files)** | **Very High** | High | **P1.3** | Planned | Localhost only |
 | **Connect frontend + one-time import with images** | **Very High** | Medium | **P1.4** | Planned | |

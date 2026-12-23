@@ -2,7 +2,7 @@
 
 **Version:** 0.5.0  
 **Date:** 2026-12-23  
-**Status:** P1.1 bug fixes are done except verifying the Docker build (21/21 Vitest, 6/6 Playwright, build pass). Habit check-ins, mini-milestones, compare modes and a direct Suggest Score button also landed in P1, ahead of their planned phases. **Next:** finish P1.1, then P1.2 to P1.4.  
+**Status:** P1.1 bug fixes are done (21/21 Vitest, 6/6 Playwright, build pass). Habit check-ins, mini-milestones, compare modes and a direct Suggest Score button also landed in P1, ahead of their planned phases. **Next:** P1.2 to P1.4.  
 **Goal:** A calm, privacy-first fitness tracker with a real frontend and backend, running on localhost, while practicing CI/CD and local **Ollama Vision** MLOps.
 
 A visual walkthrough of the app, codebase and architecture is in the [app guide](../guides/2026-12-23_app-guide.html).
@@ -90,7 +90,7 @@ Dashboard, Body Log, Photo Vault with 0–10 rubric, wipe compare, trend charts,
 | Time-aware EMA: `alpha = 1 - 0.75^days` (minimum 1 day) | daily entries unchanged; longer gaps weigh the new value more | Done |
 | Unrated scores are not saved as 5 | untouched sliders save no value | Done. Scores saved earlier keep their 5s |
 | Delete confirmation; storage errors shown | no silent loss | Done. Storage-error messages are not tested automatically |
-| `.dockerignore` | `docker build` succeeds on macOS | File added, **build not verified** |
+| `.dockerignore` | `docker build` succeeds on macOS | Done. Built and served with Podman; the container needed `--add-host` to work around a DNS fault on this Mac's Podman |
 | 320px test asserts no overflow | test fails when overflow is introduced | Done. It found and fixed a Photo Vault overflow |
 
 ### P1.2: Storage interface and UI split

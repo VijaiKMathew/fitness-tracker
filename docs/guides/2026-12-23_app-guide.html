@@ -366,7 +366,7 @@ new trend   = 0.25 × weight + 0.75 × previous trend</code></pre>
 <tr><td>Unit tests (formulas, rubric, backup, dates)</td><td>21 of 21 passed</td></tr>
 <tr><td>Production build</td><td>Passed. Main bundle 607 kB (174 kB gzip), above Vite's 500 kB warning</td></tr>
 <tr><td>Playwright end-to-end</td><td>8 of 8 passed locally, including backup restore and 320px overflow. Not part of CI</td></tr>
-<tr><td>Docker build</td><td>Not verified yet. A <code>.dockerignore</code> was added</td></tr>
+<tr><td>Docker build</td><td>Passed with Podman: the image serves the app with its security headers. This Mac needed <code>--add-host</code> for a Podman DNS fault</td></tr>
 <tr><td>CI (GitHub Actions)</td><td>Runs typecheck, unit tests and build on <code>main</code></td></tr>
 <tr><td>Python tests</td><td>None yet</td></tr>
 </table>
@@ -394,7 +394,7 @@ new trend   = 0.25 × weight + 0.75 × previous trend</code></pre>
 <table>
 <tr><th>Phase</th><th>Work</th><th>Done when</th></tr>
 <tr><td>P1 <span class="tag built">Built</span></td><td>Local frontend prototype</td><td>Typecheck, tests and build pass</td></tr>
-<tr><td>P1.1 <span class="tag partial">Partial</span></td><td>Bug fixes</td><td>All done except verifying the Docker build</td></tr>
+<tr><td>P1.1 <span class="tag built">Built</span></td><td>Bug fixes</td><td>A restored backup shows every photo</td></tr>
 <tr><td>P1.2</td><td>Storage interface, split App.tsx</td><td>No screen imports db.ts directly</td></tr>
 <tr><td>P1.3</td><td>Backend API</td><td>Tests prove users are isolated</td></tr>
 <tr><td>P1.4</td><td>Connect frontend, import data</td><td>Entry and image counts match</td></tr>

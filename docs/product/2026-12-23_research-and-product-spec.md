@@ -2,7 +2,7 @@
 
 **Version:** 0.5.0  
 **Date:** 2026-12-23  
-**Status:** Phase 1 is a frontend-only prototype with the P1.1 bug fixes (Docker build still unverified). **Next:** localhost backend (P1.2 to P1.4), then the rest of Phase 1.5. Order and acceptance criteria: [architecture plan](../engineering/2026-12-23_architecture-and-production-plan.md). Visual walkthrough: [app guide](../guides/2026-12-23_app-guide.html).
+**Status:** Phase 1 is a frontend-only prototype with the P1.1 bug fixes. **Next:** localhost backend (P1.2 to P1.4), then the rest of Phase 1.5. Order and acceptance criteria: [architecture plan](../engineering/2026-12-23_architecture-and-production-plan.md). Visual walkthrough: [app guide](../guides/2026-12-23_app-guide.html).
 
 ---
 
