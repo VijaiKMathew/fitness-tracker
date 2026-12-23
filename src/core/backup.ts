@@ -181,7 +181,11 @@ export function parseBackup(text: string): Backup {
   if (raw.version === 2) {
     if (!isObj(raw.images)) fail("images are missing");
     for (const [id, url] of Object.entries(raw.images)) {
-      if (typeof url !== "string" || !url.startsWith("data:image/")) fail("an image");
+      if (
+        typeof url !== "string" ||
+        (!url.startsWith("data:image/") && !url.startsWith("/synthetic/"))
+      )
+        fail("an image");
       images[id] = url;
     }
   }

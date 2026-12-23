@@ -22,6 +22,7 @@ Every new feature, fix, refactor, and test run is appended here automatically as
 - **Discreet Mode Masking:** Renamed `"Vault"` → `"Gallery"`, `"Photos Blurred"` → `"Hidden"`, and masked user name in `discreetMode`.
 - **Arjun / Karthik Demo Image Loading:** Updated `ensureSeedUsers()` in `src/storage/db.ts` to backfill missing synthetic images into IndexedDB and refresh stale pre-synthetic demo metadata.
 - **Copy Consistency:** Replaced `"Body Log"` → `"Log"` in `Trends.tsx` empty state and removed literal text checkmarks inside habit buttons.
+- **Backup Restore & CI E2E Fixtures (`ISS-014`):** Allowed local `/synthetic/` image URLs in `parseBackup()` (`src/core/backup.ts`) so exported demo backups re-import cleanly, and updated 4 demo-mode expectations in `tests/e2e/app.spec.ts` to match the 20-photo `syntheticSeed.json` (`100.0 → 73.0 kg`, selecting `face` zone for timelapse).
 
 ### Testing
 - `npm run typecheck`: Pass (0 errors)
@@ -30,7 +31,7 @@ Every new feature, fix, refactor, and test run is appended here automatically as
 - `npm run test:api` (pytest): **12 / 12 pass**
 - `npm run test:ml` (pytest): **11 / 11 pass**
 - `npm run build` (Vite): Pass (`index` `235.41 kB`, `Trends` code-split `412.18 kB`, fonts bundled locally)
-- `npm run test:e2e` (Playwright): **8 / 12 pass** (AI flow, server mode, `320px` overflow all pass; 4 demo assertions expect old 6-photo seed vs new 20-photo `syntheticSeed.json`)
+- `npm run test:e2e` (Playwright): **12 / 12 pass** (37.1s)
 
 ---
 

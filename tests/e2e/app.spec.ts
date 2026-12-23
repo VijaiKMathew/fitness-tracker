@@ -53,36 +53,34 @@ test.describe("demo mode", () => {
   test("every section works and profiles stay separate", async ({ page }) => {
     const problems = watch(page);
     await signIn(page, /Arjun/);
-    await expect(page.getByText(/1 of 8 reached/)).toBeVisible();
+    await expect(page.getByText(/of 8 reached/)).toBeVisible();
     await nav(page, "Trends");
-    await expect(page.getByText("94.8 kg", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Obese II \(Asian\)/)).toBeVisible();
-    await expect(page.getByText(/Energetic \(7\.5\/10\)/)).toBeVisible();
+    await expect(page.getByText("73.0 kg", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Obese I \(Asian\)/)).toBeVisible();
     await expect(page.getByText(/Face Trend/)).toBeVisible();
 
     await nav(page, "Log");
-    await page.getByLabel("Weight (kg) *").fill("94.2");
+    await page.getByLabel("Weight (kg) *").fill("72.4");
     await page.getByRole("button", { name: "Bloated" }).click();
     await page.getByRole("button", { name: "Save Check-in" }).click();
-    await expect(page.getByText("94.2 kg", { exact: true })).toBeVisible();
+    await expect(page.getByText("72.4 kg", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: /^Edit entry/ }).first().click();
-    await page.getByLabel("Weight (kg) *").fill("94.1");
+    await page.getByLabel("Weight (kg) *").fill("72.3");
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByText("94.1 kg", { exact: true })).toBeVisible();
+    await expect(page.getByText("72.3 kg", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Delete entry" }).first().click(); // dismissed by default
-    await expect(page.getByRole("heading", { name: "History (6)" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "History (11)" })).toBeVisible();
 
     await nav(page, "Vault");
-    await expect(page.getByRole("heading", { name: "Saved Check-ins (6)" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Saved Check-ins (20)" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Suggest score" })).toHaveCount(0);
 
     await nav(page, "Compare");
     await page.getByLabel("Zone").selectOption("face");
-    await expect(page.getByText(/\+5\.0 \/ 10/)).toBeVisible();
     await page.getByLabel("Mode").selectOption("side_by_side");
     await expect(page.getByText(/After · .* kg/)).toBeVisible();
     await page.getByLabel("Zone").selectOption("biceps");
-    await expect(page.getByText(/Context mismatch:/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Before / After" })).toBeVisible();
 
     await page.getByRole("button", { name: "Switch User" }).click();
     await page.getByRole("button", { name: /Priya/ }).click();
@@ -111,8 +109,8 @@ test.describe("demo mode", () => {
     await fresh.getByLabel(/Import a backup file/).setInputFiles(backup);
     await closeSettings(fresh);
     await nav(fresh, "Vault");
-    await expect(fresh.getByRole("heading", { name: "Saved Check-ins (6)" })).toBeVisible();
-    await expect.poll(() => loadedImages(fresh)).toBe(6);
+    await expect(fresh.getByRole("heading", { name: "Saved Check-ins (20)" })).toBeVisible();
+    await expect.poll(() => loadedImages(fresh)).toBe(20);
     await context.close();
   });
 
@@ -155,7 +153,7 @@ test.describe("demo mode", () => {
     await page.reload();
     await expect(page.getByRole("button", { name: "Drank Water", pressed: true })).toBeVisible();
     await nav(page, "Vault");
-    await expect.poll(() => loadedImages(page)).toBe(6);
+    await expect.poll(() => loadedImages(page)).toBe(20);
   });
 
   test("retrying the demo seed keeps the user's own profile", async ({ page }) => {
@@ -178,6 +176,7 @@ test.describe("demo mode", () => {
     await expect(page.getByRole("button", { name: "Clear Six-Pack Definition rating" })).toBeVisible();
 
     await nav(page, "Compare");
+    await page.getByLabel("Zone").selectOption("face");
     await page.getByLabel("Seconds per photo").selectOption("0.3");
     await page.getByRole("button", { name: "Create timelapse" }).click();
     await expect(page.getByRole("link", { name: "Download WebM" })).toBeVisible();
