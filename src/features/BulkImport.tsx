@@ -6,7 +6,7 @@ import type { ViewProps } from "../app/types";
 import { ZONES } from "./Vault";
 
 /** Adds older photos one by one, lining each up with the zone's earliest official photo. */
-export function BulkImport({ store, data, images, actions }: ViewProps) {
+export function BulkImport({ store, data, images, actions, blur }: ViewProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [source, setSource] = useState<HTMLImageElement | null>(null);
   const [zone, setZone] = useState<ZoneId>("abs");
@@ -96,9 +96,9 @@ export function BulkImport({ store, data, images, actions }: ViewProps) {
         <>
           <p role="status">{files.length} to go · {file.name}</p>
           <div className="compare-stage">
-            <canvas ref={canvas} width={1080} height={1350} aria-label="Crop preview" />
+            <canvas ref={canvas} width={1080} height={1350} aria-label="Crop preview" className={blur ? "blurred" : undefined} />
             {baseline && images[baseline.id] && (
-              <img src={images[baseline.id]} alt="" style={{ opacity: crop.ghost / 100 }} />
+              <img src={images[baseline.id]} alt="" className={blur ? "blurred" : undefined} style={{ opacity: crop.ghost / 100 }} />
             )}
           </div>
           <div className="form-grid">

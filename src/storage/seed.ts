@@ -6,6 +6,7 @@ import {
   type Profile,
   type ZoneId,
 } from "../core/metrics";
+import syntheticSeed from "./syntheticSeed.json";
 
 export interface LocalUser {
   id: string;
@@ -69,7 +70,7 @@ export const SEED_USERS: SeedPayload[] = [
     user: {
       id: "arjun",
       name: "Arjun (Demo — Male, 32)",
-      subtitle: "166 cm · 100 kg → 94.8 kg · South Asian cut",
+      subtitle: "166 cm · 100.0 → 73.0 kg · 10-mo synthetic cut",
     },
     profile: {
       heightCm: 166,
@@ -78,21 +79,8 @@ export const SEED_USERS: SeedPayload[] = [
       population: "south_asian",
       targetWeightKg: 68,
     },
-    bodyEntries: [
-      { id: "a1", date: "2026-11-01", weightKg: 100.0, waistCm: 108, neckCm: 41, chestCm: 112, bicepLeftCm: 36.0, bicepRightCm: 36.2, notes: "Baseline start" },
-      { id: "a2", date: "2026-11-15", weightKg: 98.4, waistCm: 106, neckCm: 40.8, chestCm: 111, bicepLeftCm: 36.0, bicepRightCm: 36.2, notes: "Morning fasted, lower sodium" },
-      { id: "a3", date: "2026-11-29", weightKg: 96.9, waistCm: 104.5, neckCm: 40.5, chestCm: 110, bicepLeftCm: 36.1, bicepRightCm: 36.3, notes: "Consistent walks + protein" },
-      { id: "a4", date: "2026-12-13", weightKg: 95.6, waistCm: 103, neckCm: 40.2, chestCm: 109, bicepLeftCm: 36.2, bicepRightCm: 36.4, notes: "Better sleep" },
-      { id: "a5", date: "2026-12-22", weightKg: 94.8, waistCm: 102, neckCm: 40.0, chestCm: 108.5, bicepLeftCm: 36.2, bicepRightCm: 36.5, notes: "Feeling lighter" },
-    ],
-    photoEntries: [
-      makePhoto("ap1", "2026-11-01", "abs", "morning_fasted", { leanness: 2.5, bloating: 7.5, definition: 1.5, tightness: 2 }, "Abs · Week 1", "#f3efe8", "#9a3412", "Baseline midsection"),
-      makePhoto("ap2", "2026-12-22", "abs", "morning_fasted", { leanness: 3.5, bloating: 5, definition: 2.5, tightness: 3.5 }, "Abs · Week 8", "#e6f0ec", "#1f5f4a", "Less bloating, waist -6 cm"),
-      makePhoto("ap3", "2026-11-01", "biceps", "morning_fasted", { size: 5.5, vascularity: 2, separation: 3 }, "Biceps · Week 1", "#f3efe8", "#9a3412", "Cold baseline"),
-      makePhoto("ap4", "2026-12-22", "biceps", "post_workout_pump", { size: 6.5, vascularity: 3.5, separation: 4.5 }, "Biceps · Week 8", "#e6f0ec", "#1f5f4a", "Post arm session"),
-      makePhoto("ap5", "2026-11-01", "face", "morning_fasted", { chubbiness: 7.5, jawline: 3, puffiness: 7, energy: 2.5, refreshed: 4 }, "Face · Week 1", "#f3efe8", "#9a3412", "Baseline face — drowsy morning look"),
-      makePhoto("ap6", "2026-12-22", "face", "morning_fasted", { chubbiness: 6, jawline: 4.5, puffiness: 4.5, energy: 7.5, refreshed: 6.5 }, "Face · Week 8", "#e6f0ec", "#1f5f4a", "Less morning puffiness, looks energetic"),
-    ],
+    bodyEntries: syntheticSeed.arjun.bodyEntries as BodyEntry[],
+    photoEntries: syntheticSeed.arjun.photoEntries as unknown as SeedPayload["photoEntries"],
   },
   {
     user: {
@@ -123,23 +111,16 @@ export const SEED_USERS: SeedPayload[] = [
     user: {
       id: "karthik",
       name: "Karthik (Demo — Male, 26)",
-      subtitle: "174 cm · 74.0 kg → 76.2 kg · Lean bulk",
+      subtitle: "174 cm · 66.0 → 84.0 kg · 10-mo synthetic bulk",
     },
     profile: {
       heightCm: 174,
       sex: "male",
       age: 26,
       population: "south_asian",
-      targetWeightKg: 78,
+      targetWeightKg: 84,
     },
-    bodyEntries: [
-      { id: "k1", date: "2026-11-01", weightKg: 74.0, waistCm: 80, neckCm: 37, chestCm: 98, bicepLeftCm: 34.0, bicepRightCm: 34.2, notes: "Lean bulk start" },
-      { id: "k2", date: "2026-12-01", weightKg: 75.2, waistCm: 80.5, neckCm: 37.3, chestCm: 100, bicepLeftCm: 34.8, bicepRightCm: 35.0, notes: "Strength PRs" },
-      { id: "k3", date: "2026-12-22", weightKg: 76.2, waistCm: 81, neckCm: 37.5, chestCm: 101.5, bicepLeftCm: 35.4, bicepRightCm: 35.6, notes: "Arm growth solid" },
-    ],
-    photoEntries: [
-      makePhoto("kp1", "2026-11-01", "biceps", "morning_fasted", { size: 6.5, vascularity: 5.5, separation: 6.5 }, "Biceps · Nov", "#f3efe8", "#9a3412", "Start of bulk"),
-      makePhoto("kp2", "2026-12-22", "biceps", "morning_fasted", { size: 8, vascularity: 7, separation: 7.5 }, "Biceps · Dec", "#e6f0ec", "#1f5f4a", "+1.4 cm biceps"),
-    ],
+    bodyEntries: syntheticSeed.karthik.bodyEntries as BodyEntry[],
+    photoEntries: syntheticSeed.karthik.photoEntries as unknown as SeedPayload["photoEntries"],
   },
 ];

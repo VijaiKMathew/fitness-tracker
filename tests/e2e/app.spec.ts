@@ -135,7 +135,7 @@ test.describe("demo mode", () => {
   test("an old backup over existing data keeps photos and habits", async ({ page }) => {
     await signIn(page, /Arjun/);
     await page.getByRole("button", { name: "Drank Water" }).click();
-    await expect(page.getByRole("button", { name: "✓ Drank Water" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Drank Water", pressed: true })).toBeVisible();
     await settings(page);
     const [download] = await Promise.all([
       page.waitForEvent("download"),
@@ -153,7 +153,7 @@ test.describe("demo mode", () => {
     });
     await page.waitForTimeout(500);
     await page.reload();
-    await expect(page.getByRole("button", { name: "✓ Drank Water" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Drank Water", pressed: true })).toBeVisible();
     await nav(page, "Vault");
     await expect.poll(() => loadedImages(page)).toBe(6);
   });

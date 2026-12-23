@@ -150,18 +150,32 @@ export function Compare({ data, images, blur }: ViewProps) {
                   </div>
                 </div>
               ) : (
-                <div className="compare-stage">
+                <div
+                  className="compare-stage"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const pct = Math.round(Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)));
+                    setSliderPct(pct);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.buttons !== 1) return;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const pct = Math.round(Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)));
+                    setSliderPct(pct);
+                  }}
+                >
                   {images[cmpAfter.id] && (
                     <img
                       src={images[cmpAfter.id]}
-                      alt="After"
+                      alt={`After: ${ZONE_META[cmpZone].label} photo from ${cmpAfter.date}`}
                       className={blur ? "blurred" : ""}
                     />
                   )}
                   {images[cmpBefore.id] && (
                     <img
                       src={images[cmpBefore.id]}
-                      alt="Before"
+                      alt={`Before: ${ZONE_META[cmpZone].label} photo from ${cmpBefore.date}`}
                       className={blur ? "blurred" : ""}
                       style={
                         cmpMode === "wipe"
@@ -179,32 +193,34 @@ export function Compare({ data, images, blur }: ViewProps) {
                 </div>
               )}
 
-              <div
-                className="field"
-                style={{ maxWidth: 520, margin: "12px auto 0" }}
-              >
-                <label htmlFor="cmp-slider">
-                  Drag slider ({sliderPct}% Before / {100 - sliderPct}% After) —
-                  Delta:{" "}
-                  <strong>
-                    {hideScores
-                      ? "hidden"
-                      : cmpBefore.compositeScore === null || cmpAfter.compositeScore === null
-                      ? "not rated"
-                      : `${cmpAfter.compositeScore >= cmpBefore.compositeScore ? "+" : ""}${(
-                          cmpAfter.compositeScore - cmpBefore.compositeScore
-                        ).toFixed(1)} pts`}
-                  </strong>
-                </label>
-                <input
-                  id="cmp-slider"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={sliderPct}
-                  onChange={(e) => setSliderPct(Number(e.target.value))}
-                />
-              </div>
+              {cmpMode !== "side_by_side" && (
+                <div
+                  className="field"
+                  style={{ maxWidth: 520, margin: "12px auto 0" }}
+                >
+                  <label htmlFor="cmp-slider">
+                    Drag slider ({sliderPct}% Before / {100 - sliderPct}% After) —
+                    Delta:{" "}
+                    <strong>
+                      {hideScores
+                        ? "hidden"
+                        : cmpBefore.compositeScore === null || cmpAfter.compositeScore === null
+                        ? "not rated"
+                        : `${cmpAfter.compositeScore >= cmpBefore.compositeScore ? "+" : ""}${(
+                            cmpAfter.compositeScore - cmpBefore.compositeScore
+                          ).toFixed(1)} pts`}
+                    </strong>
+                  </label>
+                  <input
+                    id="cmp-slider"
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={sliderPct}
+                    onChange={(e) => setSliderPct(Number(e.target.value))}
+                  />
+                </div>
+              )}
 
               {cmpZone === "face" && !hideScores && (() => {
                 const beforeInfo = getFaceEnergyLabel(cmpBefore.scores.energy);

@@ -1,4 +1,4 @@
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { officialOnly } from "../core/habits";
 import {
   ZONE_META,
@@ -84,21 +84,30 @@ export default function Trends({ data }: ViewProps) {
               <h2>Weight vs 7-Day EMA</h2>
               {emaSeries.length === 0 ? (
                 <div className="empty-state">
-                  Log your first weight in the Body Log tab to see your trend.
+                  Log your first weight in the Log tab to see your trend.
                 </div>
               ) : (
-                <div style={{ width: "100%", height: 240 }}>
+                <div style={{ width: "100%", height: 280 }}>
                   <ResponsiveContainer>
                     <LineChart data={emaSeries}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2dfd7" />
                       <XAxis dataKey="date" fontSize={12} />
                       <YAxis domain={["auto", "auto"]} fontSize={12} />
                       <Tooltip />
+                      <Legend />
+                      {profile.targetWeightKg && (
+                        <ReferenceLine
+                          y={profile.targetWeightKg}
+                          stroke="#1f5f4a"
+                          strokeDasharray="6 4"
+                          label={{ value: `Target ${profile.targetWeightKg} kg`, position: "insideTopRight", fill: "#1f5f4a", fontSize: 12 }}
+                        />
+                      )}
                       <Line
                         type="monotone"
                         dataKey="weightKg"
                         name="Raw (kg)"
-                        stroke="#9ca3af"
+                        stroke="#6b6760"
                         dot={{ r: 3 }}
                         isAnimationActive={false}
                       />
@@ -173,9 +182,9 @@ export default function Trends({ data }: ViewProps) {
             const points = officialOnly(zonePhotos(z)).map((p) => ({
               date: p.date,
               score: p.compositeScore ?? undefined,
-              energyScaled:
+              energy:
                 z === "face" && p.scores.energy !== undefined
-                  ? Math.round(p.scores.energy * 10)
+                  ? p.scores.energy
                   : undefined,
             }));
             return (
@@ -187,14 +196,19 @@ export default function Trends({ data }: ViewProps) {
                 {points.length === 0 ? (
                   <div className="empty-state">No photos yet for this zone.</div>
                 ) : (
-                  <div style={{ width: "100%", height: 220 }}>
+                  <div style={{ width: "100%", height: 240 }}>
                     <ResponsiveContainer>
                       <LineChart data={points}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#e2dfd7" />
                         <XAxis dataKey="date" fontSize={12} />
-                        <YAxis domain={[0, 100]} fontSize={12} />
+                        <YAxis yAxisId="left" domain={[0, 100]} fontSize={12} />
+                        {z === "face" && (
+                          <YAxis yAxisId="right" orientation="right" domain={[0, 10]} fontSize={12} />
+                        )}
                         <Tooltip />
+                        <Legend />
                         <Line
+                          yAxisId="left"
                           type="monotone"
                           dataKey="score"
                           connectNulls
@@ -206,10 +220,11 @@ export default function Trends({ data }: ViewProps) {
                         />
                         {z === "face" && (
                           <Line
+                            yAxisId="right"
                             type="monotone"
-                            dataKey="energyScaled"
-                            name="Energy / Alertness (×10)"
-                            stroke="#b45309"
+                            dataKey="energy"
+                            name="Energy (0–10)"
+                            stroke="#92400e"
                             strokeWidth={2}
                             strokeDasharray="4 4"
                             dot={{ r: 3 }}

@@ -1,8 +1,8 @@
 # PhysiqueLog — Product Specification
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Date:** 2026-12-23  
-**Status:** Phases P1 to P2 (partial) and the P4 harness are merged into `main`, **not yet pushed**. Phase detail, branch locations and test results: [architecture and phased plan](../engineering/2026-12-23_architecture-and-production-plan.md).
+**Status:** Pushed to `main` (`origin/main`) with 10-month synthetic dataset (`Arjun` & `Karthik`, 40 optimized JPEGs), live `qwen2.5vl:3b` benchmark (`MAE 1.94`), Discreet mode, Weekly view, Milestone roadmap, Guidance card, Change password, ESLint/Prettier CI, and support handover docs. Phase detail and test results: [architecture and phased plan](../engineering/2026-12-23_architecture-and-production-plan.md).
 
 **Status key** (describes `main`): **Done** = built and covered by an automated test · **Built** = built, not tested or not verified against the real thing · **Partial** · **Not built** · **Excluded** = deliberately out.
 

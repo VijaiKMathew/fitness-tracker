@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PhysiqueLog — Today</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#ffb4ab",
+            "secondary-fixed-dim": "#cac6bf",
+            "primary-fixed-dim": "#94d4b9",
+            "inverse-on-surface": "#f2f1ed",
+            "surface-bright": "#faf9f5",
+            "tertiary-container": "#7f443e",
+            "on-surface": "#1b1c1a",
+            "secondary": "#605e58",
+            "outline": "#707974",
+            "background": "#faf9f5",
+            "tertiary": "#632e29",
+            "secondary-fixed": "#e6e2da",
+            "surface-container-highest": "#e3e2df",
+            "on-primary-fixed": "#002116",
+            "surface-container-high": "#e9e8e4",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#1c1c17",
+            "primary": "#004734",
+            "surface-container": "#efeeea",
+            "on-tertiary-fixed-variant": "#6e3731",
+            "primary-container": "#1f5f4a",
+            "inverse-surface": "#30312e",
+            "on-error": "#ffffff",
+            "outline-variant": "#bfc9c2",
+            "on-tertiary-fixed": "#380c0a",
+            "surface-container-low": "#f5f4f0",
+            "on-primary-container": "#97d7bc",
+            "on-secondary-fixed-variant": "#484741",
+            "secondary-container": "#e6e2da",
+            "on-surface-variant": "#404944",
+            "tertiary-fixed": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#ffb8b0",
+            "inverse-primary": "#94d4b9",
+            "error-container": "#ffdad6",
+            "surface-tint": "#2b6953",
+            "on-error-container": "#93000a",
+            "surface": "#faf9f5",
+            "on-primary-fixed-variant": "#0a513d",
+            "on-secondary-container": "#66645e",
+            "primary-fixed": "#b0f0d4",
+            "surface-dim": "#dbdad6",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#e3e2df",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "on-background": "#1b1c1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["DM Sans"],
+            "headline-md": ["DM Sans"],
+            "metric-md": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg-mobile": ["DM Sans"],
+            "metric-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["DM Sans"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "metric-md": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .privacy-blur {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 150ms ease;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased min-h-screen pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface flex justify-between items-center w-full px-margin h-14">
+<h1 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">PhysiqueLog</h1>
+<div class="flex items-center gap-space-xs">
+<button aria-label="Toggle privacy blur" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-[0.98] transition-all duration-150" id="privacy-toggle" type="button">
+<span class="material-symbols-outlined text-[22px] leading-none" data-icon="visibility_off">visibility_off</span>
+</button>
+<button aria-label="Settings" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-[0.98] transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px] leading-none" data-icon="settings">settings</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="max-w-md mx-auto px-margin pt-space-md flex flex-col gap-space-md">
+<!-- 1. Single Primary CTA Button -->
+<button class="w-full bg-primary-container text-on-primary font-label-md text-label-md py-3.5 px-space-md rounded-lg flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.98] transition-all duration-150" id="log-weight-btn" type="button">
+<span class="material-symbols-outlined text-[18px] leading-none">add</span>
+<span>Log today's weight</span>
+</button>
+<!-- 2. Non-Zero Day Check-in Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h2 class="font-title-md text-title-md text-on-surface">Non-Zero Day Check-in</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums" id="checkin-count">1 of 5</span>
+</div>
+<!-- Five 1-tap pill buttons -->
+<div class="flex flex-wrap gap-2" id="checkin-pills">
+<button class="checkin-pill px-3 py-1.5 rounded-lg border border-primary-container bg-primary-container text-on-primary font-label-md text-label-md active:scale-[0.98] transition-all duration-150" data-active="true" type="button">
+          Walked 10 min
+        </button>
+<button class="checkin-pill px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container active:scale-[0.98] transition-all duration-150" data-active="false" type="button">
+          Micro-Workout 5 min
+        </button>
+<button class="checkin-pill px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container active:scale-[0.98] transition-all duration-150" data-active="false" type="button">
+          Drank Water
+        </button>
+<button class="checkin-pill px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container active:scale-[0.98] transition-all duration-150" data-active="false" type="button">
+          Protein Meal
+        </button>
+<button class="checkin-pill px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container active:scale-[0.98] transition-all duration-150" data-active="false" type="button">
+          Planned Rest Day
+        </button>
+</div>
+<!-- Calm 7-day dot strip (Mon - Sun) -->
+<div class="pt-space-sm border-t border-outline-variant flex items-center justify-between">
+<div class="flex flex-col items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Mon</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Tue</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Wed</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Thu</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full border border-outline-variant bg-surface-container-lowest"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Fri</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full border border-outline-variant bg-surface-container-lowest"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sat</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full border border-outline-variant bg-surface-container-lowest"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sun</span>
+</div>
+</div>
+</section>
+<!-- 3. Trend Weight & Mini-Milestone Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg flex flex-col gap-space-md">
+<div class="flex items-baseline justify-between">
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant">Trend Weight</p>
+<p class="font-metric-lg text-metric-lg text-on-surface tabular-nums mt-0.5" id="trend-weight-value">97.3 kg</p>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-lg">7-day EMA</span>
+</div>
+<div class="pt-space-md border-t border-outline-variant flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Mini-Milestone</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant tabular-nums">1 of 8 reached</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant tabular-nums">Next: 96 kg</span>
+<span class="font-label-sm text-label-sm text-primary-container tabular-nums">35%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden border border-outline-variant">
+<div class="h-full bg-primary-container rounded-full" style="width: 35%;"></div>
+</div>
+</div>
+</section>
+<!-- 4. Compact South Asian Beginner Guidance Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg flex flex-col gap-space-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary-container">menu_book</span>
+<h2 class="font-title-md text-title-md text-on-surface">Quiet Guidance</h2>
+</div>
+<ul class="flex flex-col gap-2.5 pt-1">
+<li class="font-body-md text-body-md text-on-surface-variant flex items-start gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="font-medium text-on-surface">Daily walking:</strong> A calm 10–15 minute walk after meals aids digestion and builds steady momentum without joint stress.</span>
+</li>
+<li class="font-body-md text-body-md text-on-surface-variant flex items-start gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="font-medium text-on-surface">Protein anchors:</strong> Include one clear source per meal—dal, paneer, eggs, or curd—to stay full and protect muscle.</span>
+</li>
+<li class="font-body-md text-body-md text-on-surface-variant flex items-start gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="font-medium text-on-surface">Scale fluctuations:</strong> Salty home meals or late dinners hold temporary water. Trust your 7-day EMA trend, not single mornings.</span>
+</li>
+</ul>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Primary navigation" class="fixed bottom-0 left-0 w-full z-50 bg-surface-container-lowest flex justify-around items-center px-space-xs py-space-sm">
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-lg px-2 py-1 active:scale-[0.98] transition-all duration-150" href="#today">
+<span class="material-symbols-outlined text-[20px] leading-none" data-icon="today">today</span>
+<span class="font-label-sm text-label-sm mt-0.5">Today</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface rounded-lg px-2 py-1 active:scale-[0.98] transition-all duration-150" href="#capture">
+<span class="material-symbols-outlined text-[20px] leading-none" data-icon="photo_camera">photo_camera</span>
+<span class="font-label-sm text-label-sm mt-0.5">Capture</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface rounded-lg px-2 py-1 active:scale-[0.98] transition-all duration-150" href="#compare">
+<span class="material-symbols-outlined text-[20px] leading-none" data-icon="compare">compare</span>
+<span class="font-label-sm text-label-sm mt-0.5">Compare</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface rounded-lg px-2 py-1 active:scale-[0.98] transition-all duration-150" href="#vault">
+<span class="material-symbols-outlined text-[20px] leading-none" data-icon="lock">lock</span>
+<span class="font-label-sm text-label-sm mt-0.5">Vault</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface rounded-lg px-2 py-1 active:scale-[0.98] transition-all duration-150" href="#log">
+<span class="material-symbols-outlined text-[20px] leading-none" data-icon="edit_note">edit_note</span>
+<span class="font-label-sm text-label-sm mt-0.5">Log</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface rounded-lg px-2 py-1 active:scale-[0.98] transition-all duration-150" href="#trends">
+<span class="material-symbols-outlined text-[20px] leading-none" data-icon="trending_up">trending_up</span>
+<span class="font-label-sm text-label-sm mt-0.5">Trends</span>
+</a>
+</nav>
+<script>
+    // Privacy blur toggle
+    const privacyBtn = document.getElementById('privacy-toggle');
+    const trendWeightEl = document.getElementById('trend-weight-value');
+    let isBlurred = false;
+
+    privacyBtn.addEventListener('click', () => {
+      isBlurred = !isBlurred;
+      trendWeightEl.classList.toggle('privacy-blur', isBlurred);
+    });
+
+    // Non-Zero Day Check-in pill toggles
+    const pills = document.querySelectorAll('.checkin-pill');
+    const countEl = document.getElementById('checkin-count');
+
+    function updateCount() {
+      const activeCount = document.querySelectorAll('.checkin-pill[data-active="true"]').length;
+      countEl.textContent = `${activeCount} of ${pills.length}`;
+    }
+
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const isActive = pill.getAttribute('data-active') === 'true';
+        pill.setAttribute('data-active', String(!isActive));
+
+        if (!isActive) {
+          pill.classList.remove('border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface', 'hover:bg-surface-container');
+          pill.classList.add('border-primary-container', 'bg-primary-container', 'text-on-primary');
+        } else {
+          pill.classList.remove('border-primary-container', 'bg-primary-container', 'text-on-primary');
+          pill.classList.add('border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface', 'hover:bg-surface-container');
+        }
+        updateCount();
+      });
+    });
+  </script>
+</body></html>

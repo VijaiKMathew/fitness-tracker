@@ -4,11 +4,13 @@ import { drawCover } from "../app/image";
 export function CameraStudio({
   facing,
   ghost,
+  blur,
   onCapture,
   onClose,
 }: {
   facing: "user" | "environment";
   ghost?: string;
+  blur?: boolean;
   onCapture: (dataUrl: string) => void;
   onClose: () => void;
 }) {
@@ -69,7 +71,7 @@ export function CameraStudio({
     <div>
       <div className="compare-stage camera-stage">
         <video ref={video} autoPlay playsInline muted onLoadedMetadata={() => setReady(true)} />
-        {ghost && <img src={ghost} alt="" style={{ opacity: opacity / 100 }} />}
+        {ghost && <img src={ghost} alt="" className={blur ? "blurred" : undefined} style={{ opacity: opacity / 100 }} />}
         <div className="guide-grid" aria-hidden="true" />
         <div className="countdown" role="status">{count || ""}</div>
       </div>

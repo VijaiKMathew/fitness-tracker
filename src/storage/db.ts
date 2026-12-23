@@ -157,6 +157,19 @@ export async function ensureSeedUsers(): Promise<LocalUser[]> {
         await saveImageData(p.id, p.imageDataUrl);
       }
     }
+    // Ensure all synthetic demo photo images exist in IndexedDB (e.g. after seed updates)
+    for (const p of s.photoEntries) {
+      const stored = await loadImageData(p.id);
+      if (!stored) {
+        await saveImageData(p.id, p.imageDataUrl);
+      }
+    }
+    // If Arjun/Karthik still hold the old pre-synthetic seed without matching IDs, refresh demo metadata
+    const hasSeedPhoto = saved.some((p) => s.photoEntries.some((sp) => sp.id === p.id));
+    if (s.photoEntries.length > 0 && !hasSeedPhoto && (s.user.id === "arjun" || s.user.id === "karthik")) {
+      saveBodyEntries(s.user.id, s.bodyEntries);
+      savePhotoMeta(s.user.id, s.photoEntries);
+    }
   }
   return existing;
 }

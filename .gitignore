@@ -17,3 +17,10 @@ __pycache__/
 apps/*/.venv
 __pycache__/
 .pytest_cache/
+# Recorded demo videos
+/demo/
+*.mp4
+*.webm
+*.mov
+# Raw synthetic dataset (large PNGs/zip)
+/synthetic-data/

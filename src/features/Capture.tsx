@@ -139,6 +139,7 @@ export function Capture(props: ViewProps) {
           <CameraStudio
             facing={camera === "front_close" ? "user" : "environment"}
             ghost={previous && images[previous.id]}
+            blur={blur}
             onCapture={accept}
             onClose={() => setCameraOpen(false)}
           />
@@ -157,7 +158,7 @@ export function Capture(props: ViewProps) {
         ))}
 
         {!data.preferences.photoOnlyMode && (
-          <details style={{ marginTop: 14 }} open>
+          <details style={{ marginTop: 14 }}>
             <summary>Rate it now (optional)</summary>
             <RubricSliders zone={zone} scores={scores} onChange={setScores} />
           </details>

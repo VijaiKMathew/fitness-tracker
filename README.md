@@ -1,44 +1,35 @@
 # PhysiqueLog — Local-First Fitness & 4-Zone Progress Tracker
 
-A private fitness tracker with a **React + TypeScript** frontend and a **localhost FastAPI + SQLite** backend: accounts, four-zone photo tracking (Abs, Biceps, Full Body, Face), body log, camera with ghost overlay, timelapse, and optional local Ollama score suggestions. A browser-only demo mode needs no server. Backup files include your body photos, so keep them private. Status: [phased plan](docs/engineering/2026-12-23_architecture-and-production-plan.md).
+A privacy-first fitness tracker built with **React + TypeScript + Vite**, a localhost **FastAPI + SQLite** backend (`apps/api`), and a decoupled **FastAPI + Ollama Vision** service (`apps/ml`). Includes **10 months of synthetic progression data** (40 optimized JPEGs in `public/synthetic/`) for **Arjun** (`100 → 73 kg` cut) and **Karthik** (`66 → 84 kg` bulk).
 
-## Quick Links (Easy Review)
-- **App Guide (HTML):** [Open rendered in browser](https://htmlpreview.github.io/?https://github.com/VijaiKMathew/fitness-tracker/blob/main/docs/guides/2026-12-23_app-guide.html) · [Source file](docs/guides/2026-12-23_app-guide.html)
+## Quick Links
+- **App Guide (HTML):** [Open rendered](https://htmlpreview.github.io/?https://github.com/VijaiKMathew/fitness-tracker/blob/main/docs/guides/2026-12-23_app-guide.html) · [Source](docs/guides/2026-12-23_app-guide.html)
 - **Full Docs Index:** [docs/README.md](docs/README.md)
-- **Design System & IA:** [DESIGN.md](DESIGN.md)
+- **Design System:** [DESIGN.md](DESIGN.md) · **Google Stitch Project:** https://stitch.withgoogle.com/projects/8175235810434484956
 
 | Category | Key Documents |
 |---|---|
-| **Research** | [Deep Photo-Tracking & Lazy-UX Research](docs/research/2026-12-23_deep-research-photo-tracking-and-lazy-ux.md) · [Competitor Comparison](docs/research/2026-12-23_competitor-comparison.md) · [Initial Reddit/X Notes](docs/research/2026-12-23_reddit-twitter-research.md) |
-| **Product** | [Product Spec (v1.0.0)](docs/product/2026-12-23_research-and-product-spec.md) · [Feature Matrix](docs/product/2026-12-23_feature-analysis-matrix.md) · [4-Zone Rubric](docs/product/2026-12-23_four-zone-metric-rubric.md) |
-| **Engineering** | [Architecture & Production Plan](docs/engineering/2026-12-23_architecture-and-production-plan.md) · [MLOps & DevOps Blueprint](docs/engineering/2026-12-23_mlops-devops-blueprint.md) · [MAANG Roadmap](docs/engineering/2026-12-23_maang-roadmap-and-timeline.md) |
-| **QA & Screenshots** | [Playwright E2E Report](reports/qa/2026-12-23_playwright-e2e-report.md) · [DevTools Console Report](reports/qa/2026-12-23_browser-devtools-console-report.md) · [Visual Regression Report](reports/qa/2026-12-23_visual-regression-screenshots-report.md) · [Screenshots](reports/qa/screenshots/) |
+| **Engineering** | [Tech Stack & Architecture](docs/engineering/2026-12-23_tech-stack-and-architecture.md) · [Architecture Plan](docs/engineering/2026-12-23_architecture-and-production-plan.md) · [MLOps Blueprint](docs/engineering/2026-12-23_mlops-devops-blueprint.md) · [Hosting Comparison](docs/engineering/2026-12-23_hosting-comparison-firebase-vercel-cloudflare.md) · [Stitch & DevTools MCP Guide](docs/engineering/2026-12-23_stitch-and-devtools-mcp-guide.md) |
+| **Support** | [Support Handover & Operations Runbook](docs/support/2026-12-23_support-handover-runbook.md) |
+| **Product** | [Product Spec](docs/product/2026-12-23_research-and-product-spec.md) · [Feature Matrix](docs/product/2026-12-23_feature-analysis-matrix.md) · [4-Zone Rubric](docs/product/2026-12-23_four-zone-metric-rubric.md) |
+| **Research** | [Deep Photo-Tracking & Lazy-UX Research](docs/research/2026-12-23_deep-research-photo-tracking-and-lazy-ux.md) · [Competitor Comparison](docs/research/2026-12-23_competitor-comparison.md) |
+| **QA Reports** | [Playwright E2E](reports/qa/2026-12-23_playwright-e2e-report.md) · [DevTools Console](reports/qa/2026-12-23_browser-devtools-console-report.md) · [Visual Regression](reports/qa/2026-12-23_visual-regression-screenshots-report.md) |
 
-## Features
-- **Today:** tiny daily check-ins, mini-milestones, calm trend, one next action.
-- **Capture:** camera with ghost overlay and self-timer, upload, bulk import.
-- **Compare:** wipe, side-by-side, fade, timelapse.
-- **Vault, Log, Trends:** filtered private gallery, editable body entries, health proxies and zone charts.
-- **Accounts and data:** sign-in, import from the browser, JSON backup, account deletion, photo-only and hide-weight modes.
-
-## Run locally
-Needs Node 22+ and [uv](https://docs.astral.sh/uv/).
-
+## Run Locally
 ```bash
 npm install
-npm run api   # terminal 1
-npm run dev   # terminal 2
-npm run ml    # optional: AI suggestions, needs Ollama with a vision model
+npm run dev                                  # Frontend: http://127.0.0.1:5173
+npm run api                                  # Backend API: http://127.0.0.1:8000
+OLLAMA_MODEL=qwen2.5vl:3b npm run ml         # Local Vision AI: http://127.0.0.1:8001
 ```
 
-## Verify
+## Verification Suite
 ```bash
-npm run typecheck && npm test && npm run test:api && npm run test:ml
-npm run build && npm run test:e2e
+npm run typecheck && npm run lint && npm test && npm run test:api && npm run test:ml && npm run build && npm run test:e2e
 ```
 
-## Docker
+## Container Check (Production Parity Only — Podman)
 ```bash
-docker compose up --build   # http://127.0.0.1:8080
+podman build -t fitness-tracker .
+podman run --rm -p 8080:80 localhost/fitness-tracker:latest
 ```
-The compose stack has not been built or run yet.
