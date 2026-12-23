@@ -106,4 +106,18 @@ describe("core metrics", () => {
     expect(ms.map((m) => m.targetKg)).toEqual([96, 92, 88]);
     expect(ms.map((m) => m.reached)).toEqual([true, false, false]);
   });
+
+  it("weighs a new entry more after a longer gap", () => {
+    const res = computeEMA([
+      { date: "2026-11-01", weightKg: 100 },
+      { date: "2026-11-15", weightKg: 98 },
+    ]);
+    expect(res[1].ema).toBe(98.04); // alpha = 1 - 0.75^14
+  });
+
+  it("has no composite score until every sub-metric is rated", () => {
+    expect(computeCompositeScore("biceps", {})).toBeNull();
+    expect(computeCompositeScore("biceps", { size: 5, vascularity: 5 })).toBeNull();
+    expect(computeCompositeScore("biceps", { size: 5, vascularity: 5, separation: 5 })).toBe(50);
+  });
 });

@@ -43,7 +43,7 @@ export interface PhotoEntry {
   albumType?: AlbumType;
   cameraType?: CameraType;
   scores: Record<string, number>; // 0..10 per sub-metric
-  compositeScore: number; // 0..100
+  compositeScore: number | null; // 0..100, null until every sub-metric is rated
   notes?: string;
   imageDataUrl?: string; // stored in IndexedDB, omitted in lightweight metadata lists
 }
@@ -110,24 +110,17 @@ export function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
-export function defaultScoresForZone(zone: ZoneId): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const f of ZONE_META[zone].fields) {
-    out[f.key] = 5;
-  }
-  return out;
-}
-
+/** Returns null unless every sub-metric of the zone has been rated. */
 export function computeCompositeScore(
   zone: ZoneId,
   scores: Record<string, number>
-): number {
-  const fields = ZONE_META[zone].fields;
+): number | null {
   let total = 0;
-  for (const f of fields) {
-    const raw = clamp(scores[f.key] ?? 5, 0, 10);
-    const effective = f.invert ? 10 - raw : raw;
-    total += effective * f.weight;
+  for (const f of ZONE_META[zone].fields) {
+    const value = scores[f.key];
+    if (value === undefined || !Number.isFinite(value)) return null;
+    const raw = clamp(value, 0, 10);
+    total += (f.invert ? 10 - raw : raw) * f.weight;
   }
   return Math.round(total * 10 * 10) / 10; // 0..100 rounded to 1 decimal
 }
@@ -180,7 +173,13 @@ export function computeEMA(
   const k = 2 / (period + 1);
   let ema = sorted[0].weightKg;
   return sorted.map((e, i) => {
-    ema = i === 0 ? e.weightKg : e.weightKg * k + ema * (1 - k);
+    if (i > 0) {
+      // Time-aware smoothing: a longer gap gives the new weight more influence.
+      const gapMs = Date.parse(e.date) - Date.parse(sorted[i - 1].date);
+      const days = Math.max(1, Math.round(gapMs / 86_400_000) || 1);
+      const alpha = 1 - (1 - k) ** days;
+      ema = e.weightKg * alpha + ema * (1 - alpha);
+    }
     return {
       date: e.date,
       weightKg: e.weightKg,
@@ -263,7 +262,10 @@ export function detectRecomposition(
   }
 
   const absPhotos = photoEntries
-    .filter((p) => p.zone === "abs")
+    .filter(
+      (p): p is PhotoEntry & { compositeScore: number } =>
+        p.zone === "abs" && p.compositeScore !== null
+    )
     .sort((a, b) => a.date.localeCompare(b.date));
   if (absPhotos.length >= 2) {
     const absDelta =

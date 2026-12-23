@@ -40,14 +40,26 @@ function openImageDB(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveImageData(id: string, dataUrl: string): Promise<void> {
+// A quota failure can abort a transaction without firing onerror, so handle both.
+async function writeImages(change: (store: IDBObjectStore) => void): Promise<void> {
   const db = await openImageDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).put(dataUrl, id);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+    change(tx.objectStore(STORE_NAME));
   });
+}
+
+export function saveImages(images: Record<string, string>): Promise<void> {
+  return writeImages((store) => {
+    for (const [id, dataUrl] of Object.entries(images)) store.put(dataUrl, id);
+  });
+}
+
+export function saveImageData(id: string, dataUrl: string): Promise<void> {
+  return saveImages({ [id]: dataUrl });
 }
 
 export async function loadImageData(id: string): Promise<string | undefined> {
@@ -60,24 +72,26 @@ export async function loadImageData(id: string): Promise<string | undefined> {
   });
 }
 
-export async function deleteImageData(id: string): Promise<void> {
-  const db = await openImageDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).delete(id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+export function deleteImages(ids: string[]): Promise<void> {
+  return writeImages((store) => {
+    for (const id of ids) store.delete(id);
   });
 }
 
 export async function ensureSeedUsers(): Promise<LocalUser[]> {
   if (!localStorage.getItem(SEEDED_KEY)) {
-    const users = SEED_USERS.map((s) => s.user);
+    // Seeding may be a retry after a failure, so never overwrite what exists.
+    const demoIds = new Set(SEED_USERS.map((s) => s.user.id));
+    const own = localStorage.getItem(USERS_KEY)
+      ? loadUsers().filter((u) => !demoIds.has(u.id))
+      : [];
+    const users = [...SEED_USERS.map((s) => s.user), ...own];
     localStorage.setItem(USERS_KEY, JSON.stringify(users));
     for (const s of SEED_USERS) {
-      saveProfile(s.user.id, s.profile);
-      saveBodyEntries(s.user.id, s.bodyEntries);
-      savePhotoMeta(s.user.id, s.photoEntries);
+      const absent = (key: string) => localStorage.getItem(key) === null;
+      if (absent(profileKey(s.user.id))) saveProfile(s.user.id, s.profile);
+      if (absent(bodyKey(s.user.id))) saveBodyEntries(s.user.id, s.bodyEntries);
+      if (absent(photoMetaKey(s.user.id))) savePhotoMeta(s.user.id, s.photoEntries);
       for (const p of s.photoEntries) {
         await saveImageData(p.id, p.imageDataUrl);
       }
@@ -189,24 +203,35 @@ export function savePhotoMeta(uid: string, entries: PhotoEntry[]): void {
   localStorage.setItem(photoMetaKey(uid), JSON.stringify(stripped));
 }
 
-export interface ExportBundle {
-  version: 1;
-  exportedAt: string;
-  profile: Profile;
-  bodyEntries: BodyEntry[];
-  photoEntries: PhotoEntry[];
+/** Photo ids that other profiles point at; their images must not be deleted. */
+export function photoIdsUsedByOthers(uid: string): Set<string> {
+  return new Set(
+    loadUsers()
+      .filter((u) => u.id !== uid)
+      .flatMap((u) => loadPhotoMeta(u.id).map((p) => p.id))
+  );
 }
 
-export function buildExportBundle(
+/** Writes all of a profile's records, or restores the previous ones if any write fails. */
+export function replaceUserData(
+  uid: string,
   profile: Profile,
   bodyEntries: BodyEntry[],
-  photoEntries: PhotoEntry[]
-): ExportBundle {
-  return {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    profile,
-    bodyEntries,
-    photoEntries: photoEntries.map(({ imageDataUrl: _omit, ...rest }) => rest),
-  };
+  photoEntries: PhotoEntry[],
+  habits?: Record<string, string[]>
+): void {
+  const keys = [profileKey(uid), bodyKey(uid), photoMetaKey(uid), habitsKey(uid)];
+  const previous = keys.map((k) => localStorage.getItem(k));
+  try {
+    saveProfile(uid, profile);
+    saveBodyEntries(uid, bodyEntries);
+    savePhotoMeta(uid, photoEntries);
+    if (habits) saveHabits(uid, habits);
+  } catch (error) {
+    keys.forEach((k) => localStorage.removeItem(k));
+    previous.forEach((value, i) => {
+      if (value !== null) localStorage.setItem(keys[i], value);
+    });
+    throw error;
+  }
 }

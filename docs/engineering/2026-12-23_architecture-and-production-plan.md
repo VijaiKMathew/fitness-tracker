@@ -2,10 +2,10 @@
 
 **Version:** 0.5.0  
 **Date:** 2026-12-23  
-**Status:** P1 MVP is built as a **frontend-only prototype** (typecheck, 8/8 Vitest tests and build pass; E2E, Docker and Ollama not re-verified in the 2026-12-23 review). **Next: P1.1 to P1.4**, which fix known bugs and add a localhost backend. P1.5 (Photo Studio & Lazy-Beginner UX) follows.  
+**Status:** P1.1 bug fixes are done except verifying the Docker build (21/21 Vitest, 6/6 Playwright, build pass). Habit check-ins, mini-milestones, compare modes and a direct Suggest Score button also landed in P1, ahead of their planned phases. **Next:** finish P1.1, then P1.2 to P1.4.  
 **Goal:** A calm, privacy-first fitness tracker with a real frontend and backend, running on localhost, while practicing CI/CD and local **Ollama Vision** MLOps.
 
-A visual walkthrough of the app, codebase and architecture is in the [app guide](../2026-12-23_app-guide.html).
+A visual walkthrough of the app, codebase and architecture is in the [app guide](../guides/2026-12-23_app-guide.html).
 
 ---
 
@@ -81,17 +81,17 @@ Every route except register and login requires a session, and every query is fil
 Dashboard, Body Log, Photo Vault with 0–10 rubric, wipe compare, trend charts, blur toggle, JSON export/import, demo profiles, PWA files, Dockerfile, CI workflow, `apps/ml` scaffold.
 
 ### P1.1: Fix known bugs
-| Item | Done when |
-|---|---|
-| Git repository and first commit (**done** 2026-12-23, CI passed) | no user photos or secrets tracked |
-| Backup includes images | export then import in a clean browser shows every photo |
-| Import is validated and confirmed | a bad file changes nothing |
-| Local date, not UTC | at 03:00 IST the default date is today |
-| Time-aware EMA: `alpha = 1 - 0.75^days` (days since last entry, minimum 1) | daily entries give the same result as today; a 14-day gap weighs the new value about 98% |
-| Unrated scores are not saved as 5 | untouched sliders store `null` or a `rated` flag |
-| Delete confirmation; storage errors shown | no silent loss |
-| `.dockerignore` | `docker build` succeeds on macOS |
-| 320px test asserts no overflow | test fails when overflow is introduced |
+| Item | Done when | Status |
+|---|---|---|
+| Git repository and first commit | no user photos or secrets tracked | Done |
+| Backup includes images and habits | export then import in a clean browser shows every photo | Done |
+| Import is validated and confirmed | a bad file changes nothing | Done |
+| Local date, not UTC | at 03:00 IST the default date is today | Done |
+| Time-aware EMA: `alpha = 1 - 0.75^days` (minimum 1 day) | daily entries unchanged; longer gaps weigh the new value more | Done |
+| Unrated scores are not saved as 5 | untouched sliders save no value | Done. Scores saved earlier keep their 5s |
+| Delete confirmation; storage errors shown | no silent loss | Done. Storage-error messages are not tested automatically |
+| `.dockerignore` | `docker build` succeeds on macOS | File added, **build not verified** |
+| 320px test asserts no overflow | test fails when overflow is introduced | Done. It found and fixed a Photo Vault overflow |
 
 ### P1.2: Storage interface and UI split
 - A `Storage` interface with async per-entry `create`, `update`, `delete`. Replace the save-whole-list effects.

@@ -60,7 +60,7 @@ function makePhoto(
     scores,
     compositeScore,
     notes,
-    imageDataUrl: makePlaceholderSvg(label, date, compositeScore, bg, accent),
+    imageDataUrl: makePlaceholderSvg(label, date, compositeScore ?? 0, bg, accent),
   };
 }
 

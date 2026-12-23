@@ -1,6 +1,6 @@
 # PhysiqueLog — Local-First Fitness & 4-Zone Progress Tracker
 
-A privacy-first fitness tracker built with **React + TypeScript + Vite**. Today it runs **100% locally in your browser** (IndexedDB + localStorage) with 3 pre-seeded demo profiles (`Arjun`, `Priya`, `Karthik`), South Asian BMI/waist cutoffs, 4-zone photo tracking (**Abs**, **Biceps**, **Full Body**, **Face** with **Drowsy / Active / Energetic** alertness), and a decoupled FastAPI + **local Ollama Vision** ML scaffold (`apps/ml`).
+A privacy-first fitness tracker built with **React + TypeScript + Vite**. Today it runs **100% locally in your browser** (IndexedDB + localStorage) with 3 pre-seeded demo profiles (`Arjun`, `Priya`, `Karthik`), South Asian BMI/waist cutoffs, 4-zone photo tracking (**Abs**, **Biceps**, **Full Body**, **Face** with **Drowsy / Active / Energetic** alertness), and a decoupled FastAPI + **local Ollama Vision** ML scaffold (`apps/ml`). The JSON backup includes your body photos, so keep the file private.
 
 ## Quick Links (Easy Review)
 - **App Guide (HTML):** [Open rendered in browser](https://htmlpreview.github.io/?https://github.com/VijaiKMathew/fitness-tracker/blob/main/docs/guides/2026-12-23_app-guide.html) · [Source file](docs/guides/2026-12-23_app-guide.html)

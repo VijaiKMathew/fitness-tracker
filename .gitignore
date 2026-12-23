@@ -6,6 +6,8 @@ dist
 .DS_Store
 coverage
 data/private-photos
+# Backups contain body photos
+physiquelog-backup-*.json
 test-results
 playwright-report
 __pycache__/

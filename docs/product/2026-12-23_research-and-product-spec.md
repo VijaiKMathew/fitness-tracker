@@ -2,7 +2,7 @@
 
 **Version:** 0.5.0  
 **Date:** 2026-12-23  
-**Status:** Phase 1 is built as a frontend-only prototype. **Next:** bug fixes and a localhost backend (P1.1 to P1.4), then Phase 1.5 (Photo Studio + Lazy-Beginner UX). Order and acceptance criteria: [architecture plan](../engineering/2026-12-23_architecture-and-production-plan.md). Visual walkthrough: [app guide](../2026-12-23_app-guide.html).
+**Status:** Phase 1 is a frontend-only prototype with the P1.1 bug fixes (Docker build still unverified). **Next:** localhost backend (P1.2 to P1.4), then the rest of Phase 1.5. Order and acceptance criteria: [architecture plan](../engineering/2026-12-23_architecture-and-production-plan.md). Visual walkthrough: [app guide](../guides/2026-12-23_app-guide.html).
 
 ---
 
@@ -22,10 +22,10 @@ Designed for zero overwhelm on mobile (`320px+`, bottom tab bar) and desktop (ho
 
 | Section | Core Job | Beginner / Lazy-Friendly Design | Status |
 |---|---|---|---|
-| **1. Today (Home)** | Answer *"what is the ONE tiny thing I can do today?"* | Non-Zero Day check-in (≤ 2 taps), active Mini-Milestone bar (e.g., `100 → 96 kg`), 7-day EMA weight, 2/5/10-min No-Equipment Micro-Menu, gentle Rest Day option | Partial (`Dashboard` done; `Non-Zero`, `Milestones`, `Micro-Menu` planned in P1.5) |
-| **2. Capture** | Take or import consistent, distortion-free progress photos | Zone picker, **Official vs Pump/Motivation** album tag, **Ghost Overlay** (opacity slider), grid/level, 3s/5s/10s timer, lens/distance tip (`rear_distance` vs `front_close`), bulk import & retro-crop | Partial (`Upload + Rubric` done; `Ghost Camera`, `Timer`, `Album Type`, `Bulk Import` planned in P1.5) |
-| **3. Compare** | Prove real visual progress beyond scale noise | **Wipe Slider**, **Side-by-Side** (with date/weight/waist badge), **Cross-Dissolve Fade**, **Timelapse preview/export (WebM/GIF)**, gentle context/lens mismatch banner | Partial (`Wipe Slider + mismatch warning` done; `Side-by-Side`, `Fade`, `Timelapse` planned in P1.5) |
-| **4. Vault** | Private, organized photo history | Multi-album filter (`Official Baseline` vs `Pump / Motivation`), zone filter, **blur-by-default**, optional **Photo-Only Mode** (hide scores) | Partial (`Zone gallery + blur` done; `Album filter`, `Photo-Only` planned in P1.5) |
+| **1. Today (Home)** | Answer *"what is the ONE tiny thing I can do today?"* | Non-Zero Day check-in (≤ 2 taps), active Mini-Milestone bar (e.g., `100 → 96 kg`), 7-day EMA weight, 2/5/10-min No-Equipment Micro-Menu, gentle Rest Day option | Partial (habit check-ins and milestones are on the dashboard; no Today screen or micro-menu) |
+| **2. Capture** | Take or import consistent, distortion-free progress photos | Zone picker, **Official vs Pump/Motivation** album tag, **Ghost Overlay** (opacity slider), grid/level, 3s/5s/10s timer, lens/distance tip (`rear_distance` vs `front_close`), bulk import & retro-crop | Partial (upload, rubric, album and camera fields; no ghost camera, timer or bulk import) |
+| **3. Compare** | Prove real visual progress beyond scale noise | **Wipe Slider**, **Side-by-Side** (with date/weight/waist badge), **Cross-Dissolve Fade**, **Timelapse preview/export (WebM/GIF)**, gentle context/lens mismatch banner | Partial (wipe, side-by-side, fade; no timelapse) |
+| **4. Vault** | Private, organized photo history | Multi-album filter (`Official Baseline` vs `Pump / Motivation`), zone filter, **blur-by-default**, optional **Photo-Only Mode** (hide scores) | Partial (gallery, blur, partial photo-only mode; no album filter) |
 | **5. Log** | 10-second body & context logging | Metric (`kg`, `cm`) weight + tape measurements + 1-tap context chips (`Morning Fasted`, `High Sodium`, `Low Sleep`, `Walked`, `Bloated`, `Rest Day`) | Partial (`Weight/tape/notes` done; `1-tap chips` planned in P1.5) |
 | **6. Trends & Milestones** | Long-term signal without emotional spikes | 7-day EMA weight chart, 4-zone trend charts, **Mini-Milestone roadmap** (3–4 kg chunks + optional non-food rewards), **Recomposition Detector**, correlation notes | Partial (`EMA + 4-zone charts + Recomp Detector` done; `Milestones + correlation` planned in P1.5) |
 | **Account** | Real sign-up and sign-in, private per-user data | Email + password, sign out, export everything, delete account | Planned in P1.3–P1.4 (today: profile picker without a password) |
@@ -88,14 +88,13 @@ Every photo entry carries clean, versioned metadata so future **Ollama Vision** 
 ---
 
 ## 6. Known Gaps (2026-12-23 review)
-- Backup drops photos; import overwrites without validation or confirmation.
 - No authentication; the `pin` field is unused.
-- "7-day EMA" counts entries, not days.
-- Default date uses UTC (wrong before 05:30 IST).
-- Untouched rubric sliders save as 5, which would pollute ML ground truth.
 - Recomposition compares only the first and latest entries.
 - The AI prompt does not name the rubric keys (except `energy`).
-- No edit for entries, no delete confirmation, several unlinked form labels.
+- No edit for entries; several unlinked form labels.
+- Accepted AI suggestions are saved as if they were human scores.
+- Backups over 200 MB cannot be re-imported; full-size phone photos could reach that.
+- A slow AI reply can fill sliders after the zone changed or the photo was saved (fix in P1.4b).
 
 ---
 

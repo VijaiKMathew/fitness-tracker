@@ -32,7 +32,6 @@ import {
   computeEMA,
   computeNavyBodyFat,
   computeWHtR,
-  defaultScoresForZone,
   detectRecomposition,
   getBMIStatus,
   getFaceEnergyLabel,
@@ -49,8 +48,13 @@ import {
   type ZoneId,
 } from "./core/metrics";
 import {
+  MAX_BACKUP_BYTES,
   buildExportBundle,
-  deleteImageData,
+  parseBackup,
+} from "./core/backup";
+import { todayLocalISO } from "./core/date";
+import {
+  deleteImages,
   ensureSeedUsers,
   loadActiveUserId,
   loadBodyEntries,
@@ -58,10 +62,14 @@ import {
   loadImageData,
   loadPhotoMeta,
   loadProfile,
+  loadUsers,
+  photoIdsUsedByOthers,
+  replaceUserData,
   saveActiveUserId,
   saveBodyEntries,
   saveHabits,
   saveImageData,
+  saveImages,
   savePhotoMeta,
   saveProfile,
   saveUsers,
@@ -78,7 +86,7 @@ const HABIT_OPTIONS = [
   "Protein Meal",
   "Planned Rest Day",
 ];
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => todayLocalISO();
 
 export default function App() {
   const [users, setUsers] = useState<LocalUser[]>([]);
@@ -123,9 +131,9 @@ export default function App() {
   const [pContext, setPContext] = useState<PhotoContext>("morning_fasted");
   const [pAlbumType, setPAlbumType] = useState<AlbumType>("official");
   const [pCameraType, setPCameraType] = useState<CameraType>("rear_distance");
-  const [pScores, setPScores] = useState<Record<string, number>>(() =>
-    defaultScoresForZone("abs")
-  );
+  // Only sliders the user has set; a missing key means "not rated".
+  const [pScores, setPScores] = useState<Record<string, number>>({});
+  const [storageError, setStorageError] = useState("");
   const [pNotes, setPNotes] = useState("");
   const [pDataUrl, setPDataUrl] = useState<string>("");
 
@@ -138,10 +146,13 @@ export default function App() {
 
   // Seed dummy users on first launch
   useEffect(() => {
-    ensureSeedUsers().then((list) => {
-      setUsers(list);
-      setReady(true);
-    });
+    ensureSeedUsers()
+      .then(setUsers)
+      .catch(() => {
+        setUsers(loadUsers());
+        setStorageError("Demo data could not be saved. Browser storage may be full or blocked.");
+      })
+      .finally(() => setReady(true));
   }, []);
 
   // Load selected user's data
@@ -159,25 +170,35 @@ export default function App() {
     loadedUserRef.current = activeUserId;
   }, [ready, activeUserId]);
 
+  const persist = (write: () => void) => {
+    try {
+      write();
+    } catch {
+      setStorageError(
+        "Your latest change was not saved. Browser storage may be full or blocked."
+      );
+    }
+  };
+
   // Persist active user's profile/entries only after that user's state is loaded
   useEffect(() => {
     if (ready && activeUserId && loadedUserRef.current === activeUserId) {
-      saveProfile(activeUserId, profile);
+      persist(() => saveProfile(activeUserId, profile));
     }
   }, [ready, activeUserId, profile]);
   useEffect(() => {
     if (ready && activeUserId && loadedUserRef.current === activeUserId) {
-      saveBodyEntries(activeUserId, bodyEntries);
+      persist(() => saveBodyEntries(activeUserId, bodyEntries));
     }
   }, [ready, activeUserId, bodyEntries]);
   useEffect(() => {
     if (ready && activeUserId && loadedUserRef.current === activeUserId) {
-      savePhotoMeta(activeUserId, photoEntries);
+      persist(() => savePhotoMeta(activeUserId, photoEntries));
     }
   }, [ready, activeUserId, photoEntries]);
   useEffect(() => {
     if (ready && activeUserId && loadedUserRef.current === activeUserId) {
-      saveHabits(activeUserId, habits);
+      persist(() => saveHabits(activeUserId, habits));
     }
   }, [ready, activeUserId, habits]);
 
@@ -203,8 +224,14 @@ export default function App() {
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
-      if (data.parsed_scores && Object.keys(data.parsed_scores).length > 0) {
-        setPScores((prev) => ({ ...prev, ...data.parsed_scores }));
+      const suggested = Object.fromEntries(
+        ZONE_META[pZone].fields.flatMap((f) => {
+          const v = data.parsed_scores?.[f.key];
+          return typeof v === "number" ? [[f.key, v]] : [];
+        })
+      );
+      if (Object.keys(suggested).length > 0) {
+        setPScores((prev) => ({ ...prev, ...suggested }));
         setAiStatus(
           `Suggested by ${data.model ?? "local Ollama"}. Review before saving.`
         );
@@ -240,7 +267,7 @@ export default function App() {
     };
     const nextUsers = [...users, nextUser];
     setUsers(nextUsers);
-    saveUsers(nextUsers);
+    persist(() => saveUsers(nextUsers));
     setNewUserName("");
     handleSelectUser(id);
   };
@@ -250,9 +277,13 @@ export default function App() {
     let cancelled = false;
     (async () => {
       const next: Record<string, string> = {};
-      for (const p of photoEntries) {
-        const data = await loadImageData(p.id);
-        if (data) next[p.id] = data;
+      try {
+        for (const p of photoEntries) {
+          const data = await loadImageData(p.id);
+          if (data) next[p.id] = data;
+        }
+      } catch {
+        setStorageError("Some photos could not be read from browser storage.");
       }
       if (!cancelled) setImageMap(next);
     })();
@@ -291,7 +322,7 @@ export default function App() {
 
   const handleZoneChange = (zone: ZoneId) => {
     setPZone(zone);
-    setPScores(defaultScoresForZone(zone));
+    setPScores({});
   };
 
   const handleAddBody = (e: React.FormEvent) => {
@@ -344,7 +375,12 @@ export default function App() {
     if (!pDataUrl) return;
     const id = crypto.randomUUID();
     const composite = computeCompositeScore(pZone, pScores);
-    await saveImageData(id, pDataUrl);
+    try {
+      await saveImageData(id, pDataUrl);
+    } catch {
+      setStorageError("The photo was not saved. Browser storage may be full or blocked.");
+      return;
+    }
     const entry: PhotoEntry = {
       id,
       date: pDate,
@@ -360,10 +396,27 @@ export default function App() {
     setImageMap((prev) => ({ ...prev, [id]: pDataUrl }));
     setPDataUrl("");
     setPNotes("");
+    setPScores({});
+    setAiStatus("");
   };
 
-  const handleDeletePhoto = async (id: string) => {
-    await deleteImageData(id);
+  const handleDeleteBody = (entry: BodyEntry) => {
+    if (!window.confirm(`Delete the body entry from ${entry.date}? This cannot be undone.`))
+      return;
+    setBodyEntries((prev) => prev.filter((x) => x.id !== entry.id));
+  };
+
+  const handleDeletePhoto = async (photo: PhotoEntry) => {
+    if (!activeUserId) return;
+    const what = `${ZONE_META[photo.zone].label} photo from ${photo.date}`;
+    if (!window.confirm(`Delete the ${what}? This cannot be undone.`)) return;
+    const { id } = photo;
+    try {
+      if (!photoIdsUsedByOthers(activeUserId).has(id)) await deleteImages([id]);
+    } catch {
+      setStorageError("The photo could not be deleted.");
+      return;
+    }
     setPhotoEntries((prev) => prev.filter((p) => p.id !== id));
     setImageMap((prev) => {
       const next = { ...prev };
@@ -372,91 +425,96 @@ export default function App() {
     });
   };
 
-  const handleExport = () => {
-    const bundle = buildExportBundle(profile, bodyEntries, photoEntries);
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `physiquelog-backup-${todayISO()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExport = async () => {
+    try {
+      const images: Record<string, string> = {};
+      for (const p of photoEntries) {
+        const data = await loadImageData(p.id);
+        if (data) images[p.id] = data;
+      }
+      const bundle = buildExportBundle({ profile, bodyEntries, photoEntries, images, habits });
+      const blob = new Blob([JSON.stringify(bundle)], { type: "application/json" });
+      const missing = photoEntries.length - Object.keys(images).length;
+      if (missing > 0) alert(`${missing} photo(s) have no stored image and are exported without one.`);
+      if (blob.size > MAX_BACKUP_BYTES)
+        alert("This backup is over 200 MB, so this app will not be able to import it.");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `physiquelog-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setStorageError("Export failed: browser storage could not be read.");
+    }
   };
 
-  const handleImport = (file?: File) => {
-    if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      alert("Backup JSON must be 10 MB or smaller.");
+  const handleImport = async (file?: File) => {
+    const uid = activeUserId;
+    if (!file || !uid) return;
+    if (file.size > MAX_BACKUP_BYTES) {
+      alert("Backup must be 200 MB or smaller.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result)) as Record<
-          string,
-          unknown
-        >;
-        if (!parsed || typeof parsed !== "object") {
-          throw new Error("Invalid object");
-        }
-        if (parsed.profile && typeof parsed.profile === "object") {
-          const pr = parsed.profile as Record<string, unknown>;
-          const heightCm = Number(pr.heightCm);
-          if (Number.isFinite(heightCm) && heightCm > 50 && heightCm < 260) {
-            setProfile({
-              heightCm,
-              sex: pr.sex === "female" ? "female" : "male",
-              age:
-                typeof pr.age === "number" && pr.age > 0 && pr.age < 120
-                  ? pr.age
-                  : undefined,
-              population:
-                pr.population === "global" ? "global" : "south_asian",
-              targetWeightKg:
-                typeof pr.targetWeightKg === "number" && pr.targetWeightKg > 20
-                  ? pr.targetWeightKg
-                  : undefined,
-            });
-          }
-        }
-        if (Array.isArray(parsed.bodyEntries)) {
-          const validBody = parsed.bodyEntries.filter(
-            (e): e is BodyEntry =>
-              Boolean(e) &&
-              typeof e === "object" &&
-              typeof (e as BodyEntry).id === "string" &&
-              typeof (e as BodyEntry).date === "string" &&
-              typeof (e as BodyEntry).weightKg === "number" &&
-              Number.isFinite((e as BodyEntry).weightKg) &&
-              (e as BodyEntry).weightKg > 0
-          );
-          setBodyEntries(validBody);
-        }
-        if (Array.isArray(parsed.photoEntries)) {
-          const validPhotos = parsed.photoEntries
-            .filter(
-              (p): p is PhotoEntry =>
-                Boolean(p) &&
-                typeof p === "object" &&
-                typeof (p as PhotoEntry).id === "string" &&
-                typeof (p as PhotoEntry).date === "string" &&
-                ZONES.includes((p as PhotoEntry).zone) &&
-                typeof (p as PhotoEntry).scores === "object" &&
-                (p as PhotoEntry).scores !== null
-            )
-            .map((p) => ({
-              ...p,
-              compositeScore: computeCompositeScore(p.zone, p.scores),
-            }));
-          setPhotoEntries(validPhotos);
-        }
-      } catch {
-        alert("Invalid JSON backup file.");
+    let backup;
+    try {
+      backup = parseBackup(await file.text());
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Invalid backup file.");
+      return;
+    }
+
+    let written: string[] = [];
+    try {
+      // New ids, so two profiles never share a stored image.
+      const images: Record<string, string> = {};
+      const photos: PhotoEntry[] = [];
+      let missing = 0;
+      for (const p of backup.photoEntries) {
+        const id = crypto.randomUUID();
+        const data =
+          backup.images[p.id] ??
+          (photoEntries.some((old) => old.id === p.id)
+            ? await loadImageData(p.id)
+            : undefined);
+        if (data) images[id] = data;
+        else missing += 1;
+        photos.push({ ...p, id });
       }
-    };
-    reader.readAsText(file);
+
+      const summary =
+        `Replace this profile's data with the backup?\n\n` +
+        `Backup: ${backup.bodyEntries.length} body entries, ${photos.length} photos` +
+        (missing ? ` (${missing} without an image)` : "") +
+        `.\nCurrent: ${bodyEntries.length} body entries, ${photoEntries.length} photos will be removed.` +
+        (backup.habits ? "\nHabit check-ins will be replaced too." : "");
+      if (!window.confirm(summary)) return;
+
+      await saveImages(images);
+      written = Object.keys(images);
+      if (loadedUserRef.current !== uid) {
+        await deleteImages(written);
+        alert("Import cancelled because the profile changed.");
+        return;
+      }
+      replaceUserData(uid, backup.profile, backup.bodyEntries, photos, backup.habits);
+    } catch {
+      if (written.length) await deleteImages(written).catch(() => {});
+      setStorageError("Import failed and your data was left as it was. Storage may be full.");
+      return;
+    }
+
+    const replaced = photoEntries.map((p) => p.id);
+    setProfile(backup.profile);
+    setBodyEntries(backup.bodyEntries);
+    setPhotoEntries(loadPhotoMeta(uid));
+    setHabits(loadHabits(uid));
+    setCmpBeforeId("");
+    setCmpAfterId("");
+    const shared = photoIdsUsedByOthers(uid);
+    await deleteImages(replaced.filter((id) => !shared.has(id))).catch(() =>
+      setStorageError("Imported, but some replaced images could not be removed.")
+    );
   };
 
   const cmpList = zonePhotos(cmpZone);
@@ -492,6 +550,14 @@ export default function App() {
           </div>
         </div>
 
+        {storageError && (
+          <div className="warn-banner" role="alert">
+            {storageError}{" "}
+            <button type="button" className="btn" onClick={() => setStorageError("")}>
+              Dismiss
+            </button>
+          </div>
+        )}
         <div className="card" style={{ marginBottom: 16 }}>
           <h2>Select a Profile</h2>
           <p className="kpi-sub" style={{ marginBottom: 12 }}>
@@ -594,6 +660,15 @@ export default function App() {
           />
         </div>
       </header>
+
+      {storageError && (
+        <div className="warn-banner" role="alert">
+        {storageError}{" "}
+          <button type="button" className="btn" onClick={() => setStorageError("")}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <nav className="nav-tabs" aria-label="Primary navigation">
         {(
@@ -732,11 +807,12 @@ export default function App() {
             {ZONES.map((z) => {
               const list = zonePhotos(z);
               const latest = list[list.length - 1];
-              const first = list[0];
+              const rated = list.flatMap((p) =>
+                p.compositeScore === null ? [] : [p.compositeScore]
+              );
               const delta =
-                latest && first && list.length > 1
-                  ? Math.round((latest.compositeScore - first.compositeScore) * 10) /
-                    10
+                rated.length > 1
+                  ? Math.round((rated[rated.length - 1] - rated[0]) * 10) / 10
                   : null;
               const faceEnergy =
                 z === "face" && latest
@@ -746,7 +822,7 @@ export default function App() {
                 <div className="card" key={z}>
                   <div className="kpi-label">{ZONE_META[z].label} Index</div>
                   <div className="kpi-value">
-                    {latest ? `${latest.compositeScore}` : "—"}
+                    {rated.length ? rated[rated.length - 1] : "—"}
                     <span className="kpi-sub"> /100</span>
                   </div>
                   <div className="kpi-sub">
@@ -1026,11 +1102,7 @@ export default function App() {
                           <button
                             className="btn btn-danger"
                             aria-label="Delete entry"
-                            onClick={() =>
-                              setBodyEntries((prev) =>
-                                prev.filter((x) => x.id !== entry.id)
-                              )
-                            }
+                            onClick={() => handleDeleteBody(entry)}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -1139,7 +1211,9 @@ export default function App() {
                   <strong>
                     {photoOnlyMode
                       ? "Hidden"
-                      : `${computeCompositeScore(pZone, pScores)} / 100`}
+                      : computeCompositeScore(pZone, pScores) === null
+                        ? "Not rated (set every slider)"
+                        : `${computeCompositeScore(pZone, pScores)} / 100`}
                   </strong>
                 </div>
                 <button
@@ -1156,38 +1230,51 @@ export default function App() {
                   {aiStatus}
                 </div>
               )}
-              {ZONE_META[pZone].fields.map((f) => (
-                <div className="field" key={f.key} style={{ marginTop: 8 }}>
-                  <label>
-                    {f.label}: <strong>{pScores[f.key] ?? 5}</strong> / 10{" "}
-                    {f.invert && (
-                      <span className="badge badge-warn">lower = better</span>
-                    )}
-                    {pZone === "face" && f.key === "energy" && (
-                      <span
-                        className={`badge ${getFaceEnergyLabel(pScores[f.key] ?? 5).badgeClass}`}
-                        style={{ marginLeft: 4 }}
-                      >
-                        {getFaceEnergyLabel(pScores[f.key] ?? 5).label}
-                      </span>
-                    )}
-                  </label>
-                  <input
-                    type="range"
-                    min={0}
-                    max={10}
-                    step={0.5}
-                    value={pScores[f.key] ?? 5}
-                    onChange={(e) =>
-                      setPScores({
-                        ...pScores,
-                        [f.key]: parseFloat(e.target.value),
-                      })
-                    }
-                  />
-                  <span className="kpi-sub">{f.hint}</span>
-                </div>
-              ))}
+              {ZONE_META[pZone].fields.map((f) => {
+                const value = pScores[f.key];
+                const rated = value !== undefined;
+                const rate = (v: number) => setPScores((prev) => ({ ...prev, [f.key]: v }));
+                return (
+                  <div className="field" key={f.key} style={{ marginTop: 8 }}>
+                    <label htmlFor={`score-${f.key}`}>
+                      {f.label}: <strong>{rated ? `${value} / 10` : "Not rated"}</strong>{" "}
+                      {f.invert && (
+                        <span className="badge badge-warn">lower = better</span>
+                      )}
+                      {pZone === "face" && f.key === "energy" && rated && (
+                        <span
+                          className={`badge ${getFaceEnergyLabel(value).badgeClass}`}
+                          style={{ marginLeft: 4 }}
+                        >
+                          {getFaceEnergyLabel(value).label}
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      id={`score-${f.key}`}
+                      type="range"
+                      min={0}
+                      max={10}
+                      step={0.5}
+                      value={value ?? 5}
+                      onChange={(e) => rate(parseFloat(e.target.value))}
+                    />
+                    <span className="kpi-sub">{f.hint}</span>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ alignSelf: "flex-start" }}
+                      aria-label={rated ? `Clear ${f.label} rating` : `Rate ${f.label} as 5`}
+                      onClick={() => {
+                        if (!rated) return rate(5);
+                        setPScores(({ [f.key]: _cleared, ...rest }) => rest);
+                      }}
+                    >
+                      {rated ? "Clear" : "Rate as 5"}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="field" style={{ marginTop: 12 }}>
@@ -1242,7 +1329,7 @@ export default function App() {
                           <strong>{ZONE_META[p.zone].label}</strong>{" "}
                           {!photoOnlyMode && (
                             <span className="badge badge-accent">
-                              {p.compositeScore}
+                              {p.compositeScore ?? "Not rated"}
                             </span>
                           )}
                           <div className="kpi-sub">
@@ -1264,7 +1351,7 @@ export default function App() {
                         <button
                           className="btn btn-danger"
                           aria-label="Delete photo"
-                          onClick={() => handleDeletePhoto(p.id)}
+                          onClick={() => handleDeletePhoto(p)}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -1306,7 +1393,7 @@ export default function App() {
               >
                 {cmpList.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.date} — {p.compositeScore}/100 ({CONTEXT_LABELS[p.context]})
+                    {p.date} — {p.compositeScore === null ? "Not rated" : `${p.compositeScore}/100`} ({CONTEXT_LABELS[p.context]})
                   </option>
                 ))}
               </select>
@@ -1319,7 +1406,7 @@ export default function App() {
               >
                 {cmpList.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.date} — {p.compositeScore}/100 ({CONTEXT_LABELS[p.context]})
+                    {p.date} — {p.compositeScore === null ? "Not rated" : `${p.compositeScore}/100`} ({CONTEXT_LABELS[p.context]})
                   </option>
                 ))}
               </select>
@@ -1427,13 +1514,11 @@ export default function App() {
                   Drag slider ({sliderPct}% Before / {100 - sliderPct}% After) —
                   Delta:{" "}
                   <strong>
-                    {cmpAfter.compositeScore - cmpBefore.compositeScore >= 0
-                      ? "+"
-                      : ""}
-                    {(
-                      cmpAfter.compositeScore - cmpBefore.compositeScore
-                    ).toFixed(1)}{" "}
-                    pts
+                    {cmpBefore.compositeScore === null || cmpAfter.compositeScore === null
+                      ? "not rated"
+                      : `${cmpAfter.compositeScore >= cmpBefore.compositeScore ? "+" : ""}${(
+                          cmpAfter.compositeScore - cmpBefore.compositeScore
+                        ).toFixed(1)} pts`}
                   </strong>
                 </label>
                 <input
@@ -1495,7 +1580,7 @@ export default function App() {
           {ZONES.map((z) => {
             const data = zonePhotos(z).map((p) => ({
               date: p.date,
-              score: p.compositeScore,
+              score: p.compositeScore ?? undefined,
               energyScaled:
                 z === "face" && p.scores.energy !== undefined
                   ? Math.round(p.scores.energy * 10)
@@ -1520,6 +1605,7 @@ export default function App() {
                         <Line
                           type="monotone"
                           dataKey="score"
+                          connectNulls
                           name="Composite (0–100)"
                           stroke="#1f5f4a"
                           strokeWidth={2.5}
