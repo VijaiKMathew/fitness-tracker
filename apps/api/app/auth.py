@@ -80,6 +80,24 @@ def end_session(con: sqlite3.Connection, request: Request, response: Response) -
     response.delete_cookie(COOKIE)
 
 
+def confirm_password(user_id: str, password: str, stored: str) -> bool:
+    """Password check for a signed-in user, limited apart from the sign-in limit."""
+    key = f"confirm:{user_id}"
+    check_rate(key)
+    if not verify_password(password, stored):
+        record_failure(key)
+        return False
+    clear_failures(key)
+    return True
+
+
+def end_other_sessions(con: sqlite3.Connection, request: Request, user_id: str) -> None:
+    con.execute(
+        "DELETE FROM sessions WHERE user_id = ? AND token_hash != ?",
+        (user_id, _token_hash(request.cookies.get(COOKIE, ""))),
+    )
+
+
 def current_user(request: Request, con: sqlite3.Connection = Depends(get_db)) -> sqlite3.Row:
     row = con.execute(
         "SELECT u.id, u.email, u.password_hash FROM sessions s JOIN users u ON u.id = s.user_id "

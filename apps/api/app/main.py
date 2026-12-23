@@ -125,24 +125,26 @@ class ChangePasswordBody(Camel):
 @app.post("/api/auth/change-password", status_code=204)
 def change_password(
     body: ChangePasswordBody,
+    request: Request,
     user=User,
     con: sqlite3.Connection = Db,
 ):
-    row = con.execute("SELECT password_hash FROM users WHERE id = ?", (user["id"],)).fetchone()
-    if not row or not auth.verify_password(body.current_password, row["password_hash"]):
+    if not auth.confirm_password(user["id"], body.current_password, user["password_hash"]):
         raise HTTPException(401, "Current password is wrong.")
-    if len(body.new_password) < 8:
-        raise HTTPException(400, "New password must be at least 8 characters.")
+    # The same limits as Credentials, or the new password could never sign in.
+    if not 8 <= len(body.new_password) <= 200:
+        raise HTTPException(400, "New password must be 8 to 200 characters.")
     con.execute(
         "UPDATE users SET password_hash = ? WHERE id = ?",
         (auth.hash_password(body.new_password), user["id"]),
     )
+    auth.end_other_sessions(con, request, user["id"])
     con.commit()
 
 
 @app.delete("/api/account", status_code=204)
 def delete_account(body: Password, response: Response, user=User, con: sqlite3.Connection = Db):
-    if not auth.verify_password(body.password, user["password_hash"]):
+    if not auth.confirm_password(user["id"], body.password, user["password_hash"]):
         raise HTTPException(403, "Wrong password.")
     con.execute("DELETE FROM users WHERE id = ?", (user["id"],))  # cascades to every table
     con.commit()

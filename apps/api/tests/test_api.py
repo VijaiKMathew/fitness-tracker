@@ -167,3 +167,42 @@ def test_suggestions_are_stored_apart_from_human_scores(data, monkeypatch):
 
     monkeypatch.setattr(main, "ask_model", offline)
     assert c.post("/api/photos/p1/suggest").status_code == 503
+
+
+def change(c, current, new):
+    return c.post("/api/auth/change-password", json={"currentPassword": current, "newPassword": new})
+
+
+def test_password_change_signs_out_other_sessions_only(data):
+    a, other = client("a@example.test"), client()
+    other.post("/api/auth/login", json={"email": "a@example.test", "password": "test-pass-123"})
+    bystander = client("b@example.test")
+    assert change(a, "test-pass-123", "new-pass-4567").status_code == 204
+    assert a.get("/api/auth/me").status_code == 200
+    assert other.get("/api/auth/me").status_code == 401
+    assert bystander.get("/api/auth/me").status_code == 200
+
+
+def test_new_password_must_be_one_that_can_sign_in(data):
+    c = client("a@example.test")
+    assert change(c, "test-pass-123", "x" * 201).status_code == 400
+    assert change(c, "test-pass-123", "x" * 7).status_code == 400
+    assert change(c, "test-pass-123", "x" * 200).status_code == 204
+    assert client().post("/api/auth/login", json={"email": "a@example.test", "password": "x" * 200}).status_code == 200
+
+
+def test_password_guessing_from_a_session_is_limited(data):
+    c = client("a@example.test")
+    assert [change(c, "wrong-pass-123", "new-pass-4567").status_code for _ in range(6)] == [401] * 5 + [429]
+    assert c.request("DELETE", "/api/account", json={"password": "test-pass-123"}).status_code == 429
+    # Guesses from a session must not lock the owner out of signing in.
+    assert client().post("/api/auth/login", json={"email": "a@example.test", "password": "test-pass-123"}).status_code == 200
+
+
+def test_discreet_mode_is_saved_and_imported(data):
+    c = client("a@example.test")
+    c.put("/api/profile", json={"preferences": {"discreetMode": True}})
+    assert c.get("/api/profile").json()["preferences"]["discreetMode"] is True
+    d = client("b@example.test")
+    d.post("/api/import", json=bundle(preferences={"discreetMode": True}))
+    assert d.get("/api/profile").json()["preferences"]["discreetMode"] is True

@@ -38,6 +38,7 @@ class Preferences(Camel):
     photo_only_mode: bool = False
     hide_bmi_weight: bool = False
     streaks_enabled: bool = False
+    discreet_mode: bool = False
     check_in_cadence_days: int = Field(14, ge=1, le=365)
     reward_label: str | None = Field(None, max_length=120)
 
