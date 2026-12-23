@@ -1,5 +1,7 @@
 export type ZoneId = "abs" | "biceps" | "full_body" | "face";
 export type PhotoContext = "morning_fasted" | "post_workout_pump" | "other";
+export type AlbumType = "official" | "motivation_pump";
+export type CameraType = "rear_distance" | "front_close" | "imported";
 export type Sex = "male" | "female";
 
 export type Population = "south_asian" | "global";
@@ -38,10 +40,18 @@ export interface PhotoEntry {
   date: string; // YYYY-MM-DD
   zone: ZoneId;
   context: PhotoContext;
+  albumType?: AlbumType;
+  cameraType?: CameraType;
   scores: Record<string, number>; // 0..10 per sub-metric
   compositeScore: number; // 0..100
   notes?: string;
   imageDataUrl?: string; // stored in IndexedDB, omitted in lightweight metadata lists
+}
+
+export interface Milestone {
+  index: number;
+  targetKg: number;
+  reached: boolean;
 }
 
 export const ZONE_META: Record<
@@ -264,4 +274,33 @@ export function detectRecomposition(
     }
   }
   return null;
+}
+
+export function buildMilestones(
+  startKg: number,
+  targetKg: number,
+  currentEmaKg: number,
+  chunkKg = 4
+): Milestone[] {
+  if (!Number.isFinite(startKg) || !Number.isFinite(targetKg) || startKg === targetKg || chunkKg <= 0) {
+    return [];
+  }
+  const losing = targetKg < startKg;
+  const out: Milestone[] = [];
+  let cursor = startKg;
+  let idx = 1;
+  while (losing ? cursor - chunkKg > targetKg : cursor + chunkKg < targetKg) {
+    cursor = Math.round((losing ? cursor - chunkKg : cursor + chunkKg) * 10) / 10;
+    out.push({
+      index: idx++,
+      targetKg: cursor,
+      reached: losing ? currentEmaKg <= cursor : currentEmaKg >= cursor,
+    });
+  }
+  out.push({
+    index: idx,
+    targetKg,
+    reached: losing ? currentEmaKg <= targetKg : currentEmaKg >= targetKg,
+  });
+  return out;
 }

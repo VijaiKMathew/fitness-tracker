@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildMilestones,
   computeBMI,
   computeCompositeScore,
   computeEMA,
@@ -98,5 +99,11 @@ describe("core metrics", () => {
       []
     );
     expect(msg).toContain("Recomposition detected");
+  });
+
+  it("builds mini-milestones tracked against EMA weight", () => {
+    const ms = buildMilestones(100, 88, 94.8, 4);
+    expect(ms.map((m) => m.targetKg)).toEqual([96, 92, 88]);
+    expect(ms.map((m) => m.reached)).toEqual([true, false, false]);
   });
 });
