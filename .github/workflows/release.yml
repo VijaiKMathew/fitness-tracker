@@ -1,0 +1,47 @@
+name: Release & Deploy (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+jobs:
+  build-and-package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: astral-sh/setup-uv@v5
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:api
+      - run: npm run test:ml
+      - run: npm run build
+      - name: Package release archive
+        run: |
+          tar -czf "physiquelog-web-${{ inputs.version }}.tar.gz" -C dist .
+          tar -czf "physiquelog-backend-${{ inputs.version }}.tar.gz" apps/api apps/ml shared
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: "physiquelog-${{ inputs.version }}"
+          path: "physiquelog-*-${{ inputs.version }}.tar.gz"
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ inputs.version }}" \
+            "physiquelog-web-${{ inputs.version }}.tar.gz" \
+            "physiquelog-backend-${{ inputs.version }}.tar.gz" \
+            --title "PhysiqueLog ${{ inputs.version }}" \
+            --notes "Frontend (Vite/React), Backend (FastAPI+SQLite), and Local Vision ML (Ollama qwen2.5vl:3b) release bundle."
