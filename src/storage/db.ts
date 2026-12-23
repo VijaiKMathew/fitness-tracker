@@ -10,6 +10,21 @@ const STORE_NAME = "images";
 const profileKey = (uid: string) => `physiquelog_${uid}_profile_v1`;
 const bodyKey = (uid: string) => `physiquelog_${uid}_body_v1`;
 const photoMetaKey = (uid: string) => `physiquelog_${uid}_photo_meta_v1`;
+const habitsKey = (uid: string) => `physiquelog_${uid}_habits_v1`;
+
+export function loadHabits(uid: string): Record<string, string[]> {
+  try {
+    const raw = localStorage.getItem(habitsKey(uid));
+    if (raw) return JSON.parse(raw) as Record<string, string[]>;
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+export function saveHabits(uid: string, habits: Record<string, string[]>): void {
+  localStorage.setItem(habitsKey(uid), JSON.stringify(habits));
+}
 
 function openImageDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

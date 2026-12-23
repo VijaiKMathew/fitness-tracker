@@ -26,6 +26,7 @@ import {
 import {
   CONTEXT_LABELS,
   ZONE_META,
+  buildMilestones,
   computeBMI,
   computeCompositeScore,
   computeEMA,
@@ -37,7 +38,9 @@ import {
   getFaceEnergyLabel,
   getWaistStatus,
   getWhTRStatus,
+  type AlbumType,
   type BodyEntry,
+  type CameraType,
   type PhotoContext,
   type PhotoEntry,
   type Population,
@@ -51,11 +54,13 @@ import {
   ensureSeedUsers,
   loadActiveUserId,
   loadBodyEntries,
+  loadHabits,
   loadImageData,
   loadPhotoMeta,
   loadProfile,
   saveActiveUserId,
   saveBodyEntries,
+  saveHabits,
   saveImageData,
   savePhotoMeta,
   saveProfile,
@@ -64,7 +69,15 @@ import {
 import type { LocalUser } from "./storage/seed";
 
 type Tab = "dashboard" | "body" | "photos" | "compare" | "trends";
+type CompareMode = "wipe" | "side_by_side" | "fade";
 const ZONES: ZoneId[] = ["abs", "biceps", "full_body", "face"];
+const HABIT_OPTIONS = [
+  "Walked 10 min",
+  "Micro-Workout 5 min",
+  "Drank Water",
+  "Protein Meal",
+  "Planned Rest Day",
+];
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export default function App() {
@@ -88,6 +101,9 @@ export default function App() {
   });
   const [bodyEntries, setBodyEntries] = useState<BodyEntry[]>([]);
   const [photoEntries, setPhotoEntries] = useState<PhotoEntry[]>([]);
+  const [habits, setHabits] = useState<Record<string, string[]>>({});
+  const [photoOnlyMode, setPhotoOnlyMode] = useState(false);
+  const [aiStatus, setAiStatus] = useState<string>("");
   const [imageMap, setImageMap] = useState<Record<string, string>>({});
 
   // Body form state
@@ -105,6 +121,8 @@ export default function App() {
   const [pDate, setPDate] = useState(todayISO());
   const [pZone, setPZone] = useState<ZoneId>("abs");
   const [pContext, setPContext] = useState<PhotoContext>("morning_fasted");
+  const [pAlbumType, setPAlbumType] = useState<AlbumType>("official");
+  const [pCameraType, setPCameraType] = useState<CameraType>("rear_distance");
   const [pScores, setPScores] = useState<Record<string, number>>(() =>
     defaultScoresForZone("abs")
   );
@@ -113,6 +131,7 @@ export default function App() {
 
   // Compare state
   const [cmpZone, setCmpZone] = useState<ZoneId>("abs");
+  const [cmpMode, setCmpMode] = useState<CompareMode>("wipe");
   const [cmpBeforeId, setCmpBeforeId] = useState("");
   const [cmpAfterId, setCmpAfterId] = useState("");
   const [sliderPct, setSliderPct] = useState(50);
@@ -135,6 +154,7 @@ export default function App() {
     setProfile(loadProfile(activeUserId));
     setBodyEntries(loadBodyEntries(activeUserId));
     setPhotoEntries(loadPhotoMeta(activeUserId));
+    setHabits(loadHabits(activeUserId));
     setTab("dashboard");
     loadedUserRef.current = activeUserId;
   }, [ready, activeUserId]);
@@ -155,6 +175,48 @@ export default function App() {
       savePhotoMeta(activeUserId, photoEntries);
     }
   }, [ready, activeUserId, photoEntries]);
+  useEffect(() => {
+    if (ready && activeUserId && loadedUserRef.current === activeUserId) {
+      saveHabits(activeUserId, habits);
+    }
+  }, [ready, activeUserId, habits]);
+
+  const toggleHabitToday = (habit: string) => {
+    const key = todayISO();
+    setHabits((prev) => {
+      const current = prev[key] ?? [];
+      const next = current.includes(habit)
+        ? current.filter((h) => h !== habit)
+        : [...current, habit];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleSuggestAI = async () => {
+    if (!pDataUrl) return;
+    setAiStatus("Asking local Ollama Vision (localhost:8001)…");
+    try {
+      const resp = await fetch("http://localhost:8001/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ zone: pZone, image_base64: pDataUrl }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (data.parsed_scores && Object.keys(data.parsed_scores).length > 0) {
+        setPScores((prev) => ({ ...prev, ...data.parsed_scores }));
+        setAiStatus(
+          `Suggested by ${data.model ?? "local Ollama"}. Review before saving.`
+        );
+      } else {
+        setAiStatus("Model responded without numeric JSON. Adjust sliders manually.");
+      }
+    } catch {
+      setAiStatus(
+        "Local AI offline. Start apps/ml (port 8001) + Ollama to enable suggestions."
+      );
+    }
+  };
 
   const handleSelectUser = (uid: string) => {
     saveActiveUserId(uid);
@@ -288,6 +350,8 @@ export default function App() {
       date: pDate,
       zone: pZone,
       context: pContext,
+      albumType: pAlbumType,
+      cameraType: pCameraType,
       scores: { ...pScores },
       compositeScore: composite,
       notes: pNotes.trim() || undefined,
@@ -500,6 +564,14 @@ export default function App() {
             {blurPhotos ? <EyeOff size={16} /> : <Eye size={16} />}
             {blurPhotos ? "Photos Blurred" : "Photos Visible"}
           </button>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => setPhotoOnlyMode((v) => !v)}
+            title="Hide numeric 0-10 scores"
+          >
+            {photoOnlyMode ? "Scores Hidden" : "Photo-Only Off"}
+          </button>
           <button className="btn" type="button" onClick={handleExport}>
             <Download size={16} /> Export JSON
           </button>
@@ -560,6 +632,62 @@ export default function App() {
               </div>
             ) : null;
           })()}
+
+          <section className="grid-2" style={{ marginBottom: 16 }}>
+            <div className="card">
+              <h2>Non-Zero Day Check-in</h2>
+              <p className="kpi-sub" style={{ marginBottom: 10 }}>
+                Any tiny win counts — rest days are valid.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {HABIT_OPTIONS.map((h) => {
+                  const done = (habits[todayISO()] ?? []).includes(h);
+                  return (
+                    <button
+                      key={h}
+                      type="button"
+                      className={`tab-btn ${done ? "active" : ""}`}
+                      onClick={() => toggleHabitToday(h)}
+                    >
+                      {done ? "✓ " : ""}
+                      {h}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="card">
+              <h2>Mini-Milestones (4 kg steps)</h2>
+              {(() => {
+                const startKg =
+                  emaSeries[0]?.weightKg ?? latestBody?.weightKg ?? 100;
+                const targetKg = profile.targetWeightKg ?? 68;
+                const currentEma = latestEma?.ema ?? startKg;
+                const ms = buildMilestones(startKg, targetKg, currentEma, 4);
+                const reachedCount = ms.filter((m) => m.reached).length;
+                return ms.length === 0 ? (
+                  <p className="kpi-sub">Set a target weight to generate checkpoints.</p>
+                ) : (
+                  <>
+                    <div className="kpi-sub" style={{ marginBottom: 8 }}>
+                      {reachedCount} / {ms.length} reached on 7-day EMA ({startKg} →{" "}
+                      {targetKg} kg)
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                      {ms.map((m) => (
+                        <span
+                          key={m.index}
+                          className={`badge ${m.reached ? "badge-accent" : ""}`}
+                        >
+                          #{m.index}: {m.targetKg} kg
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          </section>
 
           <section className="grid-4">
             <div className="card">
@@ -959,6 +1087,31 @@ export default function App() {
                   ))}
                 </select>
               </div>
+              <div className="field">
+                <label>Album Type</label>
+                <select
+                  value={pAlbumType}
+                  onChange={(e) =>
+                    setPAlbumType(e.target.value as AlbumType)
+                  }
+                >
+                  <option value="official">Official Baseline</option>
+                  <option value="motivation_pump">Pump / Motivation</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Camera / Distance</label>
+                <select
+                  value={pCameraType}
+                  onChange={(e) =>
+                    setPCameraType(e.target.value as CameraType)
+                  }
+                >
+                  <option value="rear_distance">Rear Camera (5–6 ft)</option>
+                  <option value="front_close">Front Selfie (close)</option>
+                  <option value="imported">Imported / Gallery</option>
+                </select>
+              </div>
             </div>
 
             <div className="field" style={{ marginTop: 12 }}>
@@ -972,10 +1125,37 @@ export default function App() {
             </div>
 
             <div style={{ marginTop: 14 }}>
-              <div className="kpi-label">
-                Guided Rubric — Composite Preview:{" "}
-                <strong>{computeCompositeScore(pZone, pScores)} / 100</strong>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 8,
+                }}
+              >
+                <div className="kpi-label">
+                  Guided Rubric — Composite Preview:{" "}
+                  <strong>
+                    {photoOnlyMode
+                      ? "Hidden"
+                      : `${computeCompositeScore(pZone, pScores)} / 100`}
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={!pDataUrl}
+                  onClick={handleSuggestAI}
+                >
+                  Suggest Score (Local AI)
+                </button>
               </div>
+              {aiStatus && (
+                <div className="kpi-sub" style={{ marginTop: 6 }}>
+                  {aiStatus}
+                </div>
+              )}
               {ZONE_META[pZone].fields.map((f) => (
                 <div className="field" key={f.key} style={{ marginTop: 8 }}>
                   <label>
@@ -1060,9 +1240,11 @@ export default function App() {
                       >
                         <div>
                           <strong>{ZONE_META[p.zone].label}</strong>{" "}
-                          <span className="badge badge-accent">
-                            {p.compositeScore}
-                          </span>
+                          {!photoOnlyMode && (
+                            <span className="badge badge-accent">
+                              {p.compositeScore}
+                            </span>
+                          )}
                           <div className="kpi-sub">
                             {p.date} · {CONTEXT_LABELS[p.context]}
                           </div>
@@ -1142,6 +1324,17 @@ export default function App() {
                 ))}
               </select>
             </div>
+            <div className="field">
+              <label>Mode</label>
+              <select
+                value={cmpMode}
+                onChange={(e) => setCmpMode(e.target.value as CompareMode)}
+              >
+                <option value="wipe">Wipe Slider</option>
+                <option value="side_by_side">Side-by-Side</option>
+                <option value="fade">Cross-Dissolve Fade</option>
+              </select>
+            </div>
           </div>
 
           {!cmpBefore || !cmpAfter || cmpList.length < 2 ? (
@@ -1160,30 +1353,71 @@ export default function App() {
                   lighting differences may skew visual comparison.
                 </div>
               )}
+              {cmpBefore.cameraType &&
+                cmpAfter.cameraType &&
+                cmpBefore.cameraType !== cmpAfter.cameraType && (
+                  <div className="warn-banner">
+                    Camera distance mismatch: {cmpBefore.cameraType} vs{" "}
+                    {cmpAfter.cameraType}.
+                  </div>
+                )}
 
-              <div className="compare-stage">
-                {imageMap[cmpAfter.id] && (
-                  <img
-                    src={imageMap[cmpAfter.id]}
-                    alt="After"
-                    className={blurPhotos ? "blurred" : ""}
-                  />
-                )}
-                {imageMap[cmpBefore.id] && (
-                  <img
-                    src={imageMap[cmpBefore.id]}
-                    alt="Before"
-                    className={blurPhotos ? "blurred" : ""}
-                    style={{
-                      clipPath: `inset(0 ${100 - sliderPct}% 0 0)`,
-                    }}
-                  />
-                )}
-                <div
-                  className="compare-divider"
-                  style={{ left: `${sliderPct}%` }}
-                />
-              </div>
+              {cmpMode === "side_by_side" ? (
+                <div className="grid-2" style={{ marginTop: 12 }}>
+                  <div className="card" style={{ padding: 10 }}>
+                    {imageMap[cmpBefore.id] && (
+                      <img
+                        src={imageMap[cmpBefore.id]}
+                        alt="Before"
+                        className={`photo-thumb ${blurPhotos ? "blurred" : ""}`}
+                      />
+                    )}
+                    <div className="kpi-sub" style={{ marginTop: 6 }}>
+                      Before · {cmpBefore.date}
+                    </div>
+                  </div>
+                  <div className="card" style={{ padding: 10 }}>
+                    {imageMap[cmpAfter.id] && (
+                      <img
+                        src={imageMap[cmpAfter.id]}
+                        alt="After"
+                        className={`photo-thumb ${blurPhotos ? "blurred" : ""}`}
+                      />
+                    )}
+                    <div className="kpi-sub" style={{ marginTop: 6 }}>
+                      After · {cmpAfter.date}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="compare-stage">
+                  {imageMap[cmpAfter.id] && (
+                    <img
+                      src={imageMap[cmpAfter.id]}
+                      alt="After"
+                      className={blurPhotos ? "blurred" : ""}
+                    />
+                  )}
+                  {imageMap[cmpBefore.id] && (
+                    <img
+                      src={imageMap[cmpBefore.id]}
+                      alt="Before"
+                      className={blurPhotos ? "blurred" : ""}
+                      style={
+                        cmpMode === "wipe"
+                          ? { clipPath: `inset(0 ${100 - sliderPct}% 0 0)` }
+                          : { opacity: sliderPct / 100 }
+                      }
+                    />
+                  )}
+                  {cmpMode === "wipe" && (
+                    <div
+                      className="compare-divider"
+                      style={{ left: `${sliderPct}%` }}
+                    />
+                  )}
+                </div>
+              )}
 
               <div
                 className="field"
