@@ -1,0 +1,52 @@
+# MLOps, DevOps & Multi-App Scalability Blueprint
+
+**Version:** 1.0.0  
+**Date:** 2026-12-23  
+**Goal:** Production-grade engineering habits you can reuse across multiple web/ML apps.
+
+---
+
+## 1. Repository & Multi-App Scaling Path
+
+Start simple in Phase 1, evolve to a monorepo in Phase 3:
+
+```text
+fitness-tracker/
+├── .github/workflows/ci.yml    # Lint, typecheck, test, build
+├── docs/                       # Timestamped specs, ADRs, research
+├── src/
+│   ├── core/                   # Pure domain logic (metrics, formulas, types)
+│   ├── storage/                # Pluggable adapter (IndexedDB → API/S3)
+│   ├── components/             # Reusable UI components
+│   └── pages/                  # Dashboard, Body Log, Photo Vault, Compare
+├── Dockerfile                  # Multi-stage Nginx production image
+├── DESIGN.md                   # Design tokens & visual guidelines
+└── package.json
+```
+
+When adding a second app (e.g., mobile app or admin/analytics app), promote `src/core` → `packages/metrics`, `src/components` → `packages/ui`, and place web/api/ml under `apps/`.
+
+---
+
+## 2. GitHub CI/CD Pipeline (`.github/workflows/ci.yml`)
+
+Every push / PR runs:
+1. **Install** (`npm ci` with lockfile caching)
+2. **Typecheck** (`npx tsc --noEmit`)
+3. **Unit Tests** (`npx vitest run` — covers EMA, BMI, WHtR, Navy BF%, 4-zone indices)
+4. **Build** (`npx vite build` — verifies bundle compiles cleanly)
+5. **Security Audit** (optional non-blocking `npm audit --audit-level=high`)
+6. **Deploy** (on `main` merge → Vercel / Cloudflare Pages / container registry)
+
+---
+
+## 3. MLOps Track for Image Analysis (Phase 4)
+
+1. **Dataset Versioning:** Export your Phase 1 check-ins as a versioned JSON + local image manifest (`dataset_v1`).
+2. **Pre-processing Service (FastAPI):**
+   - Image quality check (blur, exposure, framing).
+   - Landmark extraction (MediaPipe Pose / FaceMesh) for auto-alignment.
+3. **Model Evaluation Harness:**
+   - Metric: **Mean Absolute Error (MAE)** and **Spearman rank correlation** vs. your manual 0–10 scores.
+   - Track every prompt/model change with experiment metadata (model version, latency, cost per image).
+4. **Human-in-the-Loop UX:** Always display AI scores as *suggestions* alongside your editable score and confidence range.

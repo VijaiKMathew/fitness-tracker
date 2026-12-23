@@ -1,0 +1,15 @@
+{
+  "name": "PhysiqueLog — Fitness & 4-Zone Tracker",
+  "short_name": "PhysiqueLog",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#1f5f4a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
