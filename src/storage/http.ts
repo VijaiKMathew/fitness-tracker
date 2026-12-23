@@ -69,6 +69,10 @@ export async function deleteAccount(password: string) {
   localStorage.removeItem(SESSION_FLAG);
 }
 
+export async function changePassword(currentPassword: string, newPassword: string) {
+  await send("POST", "/auth/change-password", { currentPassword, newPassword });
+}
+
 /** Sends a backup to the account. "merge" only adds, so it is safe to repeat. */
 export function importBackup(backup: Backup, mode: "merge" | "replace") {
   return send<ImportResult>("POST", `/import?mode=${mode}`, buildExportBundle(backup));

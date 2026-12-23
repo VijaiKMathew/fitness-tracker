@@ -89,6 +89,23 @@ export function Today({ store, data, actions, go }: ViewProps) {
           </ul>
           <p className="kpi-sub">No equipment needed. Stop if anything hurts.</p>
         </details>
+        <div className="chips" style={{ marginTop: 10 }} aria-label="Last 7 days">
+          {Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(`${today}T12:00:00`);
+            d.setDate(d.getDate() - (6 - i));
+            const iso = todayLocalISO(d);
+            const active = (habits[iso] ?? []).length > 0;
+            return (
+              <span
+                key={iso}
+                className={`badge ${active ? "badge-accent" : ""}`}
+                title={`${iso}: ${active ? "checked in" : "no check-in"}`}
+              >
+                {iso.slice(5)} {active ? "✓" : "·"}
+              </span>
+            );
+          })}
+        </div>
       </div>
 
       {!preferences.hideBmiWeight && (
@@ -117,6 +134,16 @@ export function Today({ store, data, actions, go }: ViewProps) {
                 </label>
                 <progress id="milestone" max={1} value={progress} />
                 {preferences.rewardLabel && <div className="kpi-sub">Reward: {preferences.rewardLabel}</div>}
+                <details style={{ marginTop: 8 }}>
+                  <summary>Milestone roadmap</summary>
+                  <div className="chips" style={{ marginTop: 6 }}>
+                    {milestones.map((m) => (
+                      <span key={m.index} className={`badge ${m.reached ? "badge-accent" : ""}`}>
+                        #{m.index}: {m.targetKg} kg
+                      </span>
+                    ))}
+                  </div>
+                </details>
               </>
             ) : (
               <p>Target reached. Well done.</p>
@@ -124,6 +151,14 @@ export function Today({ store, data, actions, go }: ViewProps) {
           </div>
         </div>
       )}
+      <div className="card">
+        <h2>Guidance (South Asian / Beginner)</h2>
+        <p className="kpi-sub">
+          Daily walking is the highest-adherence lever at 100 kg+. Aim for 1.2–1.5 g/kg protein with
+          hydration and fiber. High-sodium meals and short sleep can cause temporary 24-hour face
+          puffiness or bloating — trust your 7-day trend over a single day.
+        </p>
+      </div>
       <p className="kpi-sub">
         {due <= 0 ? "A photo check-in is due when you feel like it." : `Next photo check-in in ${due} day(s).`}
       </p>

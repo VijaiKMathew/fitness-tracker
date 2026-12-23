@@ -148,7 +148,7 @@ Six sections plus a Settings drawer ([DESIGN.md](../../DESIGN.md)). Bottom tab b
 | Full keyboard use | Partial: not walked through end to end |
 | Automated accessibility checks | Not built |
 | PWA works offline | Not built: app files are not cached |
-| Android app (Capacitor), biometric lock, gentle reminders | Not built. Needs a Java runtime and a decision on how a phone reaches the API |
+| Android app (Capacitor), biometric lock, gentle reminders | Not built, **low priority**. Needs a Java runtime and a decision on how a phone reaches the API |
 | ESLint and Prettier | Not built (needs a package download) |
 
 ## 8. Non-goals

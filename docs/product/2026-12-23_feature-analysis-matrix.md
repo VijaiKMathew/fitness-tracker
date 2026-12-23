@@ -40,7 +40,7 @@
 | **Bulk Import + Retro-Crop Ghost Alignment** | High | Medium | **P1.5** | **Done** |  |
 | **On-Device Timelapse Export (WebM / GIF + Date/Weight Overlay)** | **Very High** | Medium | **P2** | **Done** | WebM only |
 | **Playwright E2E + Mobile 320px/A11y Automated Checks** | High (Skill) | Medium | **P1.4c** | **Partial** | 12 E2E incl. 320px; no a11y checks |
-| **Capacitor Native Android Build (`.apk`/`.aab`, Biometric Lock)** | High | Medium | **P2/P3** | **Not built** |  |
+| **Capacitor Native Android Build (`.apk`/`.aab`, Biometric Lock)** | High | Medium | **P2/P3** | **Not built** | Low priority |
 | **Hosted deployment (Postgres + RLS + Encrypted S3/R2)** | High (Scale) | High | **P3** | **Excluded** | Until you decide |
 | **MediaPipe Pose / FaceMesh Auto-Alignment (Eye/Shoulder Lock)** | **Very High** | High | **P4 (MLOps)** | **Not built** |  |
 | **MAE/Spearman Eval Harness + model benchmark** | High | High | **P4 (MLOps)** | **Partial** | Harness built; no results, no benchmark |

@@ -141,7 +141,8 @@ Backup includes images; validated, confirmed import; local dates; time-aware tre
 
 ### P2: timelapse and Android
 - Done: WebM timelapse.
-- Not built: GIF, Capacitor Android, biometric lock, reminders (needs a Java runtime and a choice between a local-network and a hosted API; a local network would change the localhost-only decision).
+- Not built: GIF.
+- **Low priority:** Capacitor Android, biometric lock and reminders (needs a Java runtime and a choice between a local-network and a hosted API; a local network would change the localhost-only decision).
 - Not built: ESLint, Prettier, accessibility checks in CI.
 
 ### P3: hosted deployment (excluded for now)
@@ -176,7 +177,8 @@ Rules: only scores set before seeing a suggestion; a fixed one-in-five test spli
 | 4 | Install a vision model and test suggestions | Yes: download |
 | 5 | UI critique, keyboard walkthrough, real-camera test | Camera: you |
 | 6 | Rewrite the HTML app guide for the new architecture | No |
-| 7 | Remaining P1.5 items, then P2 | Some downloads |
+| 7 | Remaining P1.5 items, then linting, accessibility checks and GIF | Some downloads |
+| 8 | **Low priority:** Android app, biometric lock, reminders | Java runtime download; API reachability decision |
 
 ## 7. Quality gates
 - No real photos, databases or secrets in Git.

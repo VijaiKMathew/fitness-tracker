@@ -4,7 +4,7 @@ import type { Preferences } from "../core/habits";
 import type { Population, Profile, Sex } from "../core/metrics";
 import { todayLocalISO } from "../core/date";
 import type { ViewProps } from "../app/types";
-import { deleteAccount, importBackup } from "../storage/http";
+import { changePassword, deleteAccount, importBackup } from "../storage/http";
 import { listOwnProfiles, createLocalStore, removeLocalProfile, type LocalUser } from "../storage/local";
 import type { Store, UserData } from "../storage/types";
 
@@ -150,6 +150,9 @@ export function Settings({ onClose, onDeleted, ...props }: ViewProps & { onClose
   const { store, data, actions } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [password, setPassword] = useState("");
+  const [currentPwd, setCurrentPwd] = useState("");
+  const [newPwd, setNewPwd] = useState("");
+  const [pwdStatus, setPwdStatus] = useState("");
   // Remount the form after an import so it shows the new values.
   const [revision, setRevision] = useState(0);
 
@@ -201,6 +204,19 @@ export function Settings({ onClose, onDeleted, ...props }: ViewProps & { onClose
     }
   };
 
+  const updatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdStatus("Updating…");
+    try {
+      await changePassword(currentPwd, newPwd);
+      setCurrentPwd("");
+      setNewPwd("");
+      setPwdStatus("Password updated.");
+    } catch (error) {
+      setPwdStatus((error as Error).message);
+    }
+  };
+
   const destroy = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!window.confirm("Permanently delete your account, entries and photos? This cannot be undone.")) return;
@@ -242,6 +258,19 @@ export function Settings({ onClose, onDeleted, ...props }: ViewProps & { onClose
         <>
           <h3>Copy data from this browser</h3>
           <BrowserImport {...props} />
+          <h3>Change password</h3>
+          <form onSubmit={updatePassword} className="form-grid">
+            <div className="field">
+              <label htmlFor="current-password">Current password</label>
+              <input id="current-password" type="password" autoComplete="current-password" required value={currentPwd} onChange={(e) => setCurrentPwd(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="new-password">New password (min 8 chars)</label>
+              <input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
+            </div>
+            <button type="submit" className="btn">Update password</button>
+          </form>
+          {pwdStatus && <p role="status" className="kpi-sub">{pwdStatus}</p>}
           <h3>Delete account</h3>
           <form onSubmit={destroy} className="form-grid">
             <div className="field">

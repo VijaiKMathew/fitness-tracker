@@ -117,6 +117,29 @@ def me(user=User):
     return {"id": user["id"], "email": user["email"]}
 
 
+class ChangePasswordBody(Camel):
+    current_password: str
+    new_password: str
+
+
+@app.post("/api/auth/change-password", status_code=204)
+def change_password(
+    body: ChangePasswordBody,
+    user=User,
+    con: sqlite3.Connection = Db,
+):
+    row = con.execute("SELECT password_hash FROM users WHERE id = ?", (user["id"],)).fetchone()
+    if not row or not auth.verify_password(body.current_password, row["password_hash"]):
+        raise HTTPException(401, "Current password is wrong.")
+    if len(body.new_password) < 8:
+        raise HTTPException(400, "New password must be at least 8 characters.")
+    con.execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (auth.hash_password(body.new_password), user["id"]),
+    )
+    con.commit()
+
+
 @app.delete("/api/account", status_code=204)
 def delete_account(body: Password, response: Response, user=User, con: sqlite3.Connection = Db):
     if not auth.verify_password(body.password, user["password_hash"]):
