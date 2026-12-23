@@ -261,8 +261,19 @@ export default function App() {
 
   const handlePhotoFile = (file?: File) => {
     if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      alert("Please select a valid image file.");
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      alert("Image must be 15 MB or smaller.");
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = () => setPDataUrl(String(reader.result || ""));
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      if (result.startsWith("data:image/")) setPDataUrl(result);
+    };
     reader.readAsDataURL(file);
   };
 
@@ -312,15 +323,71 @@ export default function App() {
 
   const handleImport = (file?: File) => {
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      alert("Backup JSON must be 10 MB or smaller.");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result));
-        if (parsed.profile) setProfile(parsed.profile);
-        if (Array.isArray(parsed.bodyEntries))
-          setBodyEntries(parsed.bodyEntries);
-        if (Array.isArray(parsed.photoEntries))
-          setPhotoEntries(parsed.photoEntries);
+        const parsed = JSON.parse(String(reader.result)) as Record<
+          string,
+          unknown
+        >;
+        if (!parsed || typeof parsed !== "object") {
+          throw new Error("Invalid object");
+        }
+        if (parsed.profile && typeof parsed.profile === "object") {
+          const pr = parsed.profile as Record<string, unknown>;
+          const heightCm = Number(pr.heightCm);
+          if (Number.isFinite(heightCm) && heightCm > 50 && heightCm < 260) {
+            setProfile({
+              heightCm,
+              sex: pr.sex === "female" ? "female" : "male",
+              age:
+                typeof pr.age === "number" && pr.age > 0 && pr.age < 120
+                  ? pr.age
+                  : undefined,
+              population:
+                pr.population === "global" ? "global" : "south_asian",
+              targetWeightKg:
+                typeof pr.targetWeightKg === "number" && pr.targetWeightKg > 20
+                  ? pr.targetWeightKg
+                  : undefined,
+            });
+          }
+        }
+        if (Array.isArray(parsed.bodyEntries)) {
+          const validBody = parsed.bodyEntries.filter(
+            (e): e is BodyEntry =>
+              Boolean(e) &&
+              typeof e === "object" &&
+              typeof (e as BodyEntry).id === "string" &&
+              typeof (e as BodyEntry).date === "string" &&
+              typeof (e as BodyEntry).weightKg === "number" &&
+              Number.isFinite((e as BodyEntry).weightKg) &&
+              (e as BodyEntry).weightKg > 0
+          );
+          setBodyEntries(validBody);
+        }
+        if (Array.isArray(parsed.photoEntries)) {
+          const validPhotos = parsed.photoEntries
+            .filter(
+              (p): p is PhotoEntry =>
+                Boolean(p) &&
+                typeof p === "object" &&
+                typeof (p as PhotoEntry).id === "string" &&
+                typeof (p as PhotoEntry).date === "string" &&
+                ZONES.includes((p as PhotoEntry).zone) &&
+                typeof (p as PhotoEntry).scores === "object" &&
+                (p as PhotoEntry).scores !== null
+            )
+            .map((p) => ({
+              ...p,
+              compositeScore: computeCompositeScore(p.zone, p.scores),
+            }));
+          setPhotoEntries(validPhotos);
+        }
       } catch {
         alert("Invalid JSON backup file.");
       }

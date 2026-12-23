@@ -1,8 +1,8 @@
 # PhysiqueLog — Product Specification
 
-**Version:** 0.4.1  
+**Version:** 0.5.0  
 **Date:** 2026-12-23  
-**Status:** Updated with deep Reddit/X research — **Phase 1 MVP implemented locally**; **Phase 1.5 (Ultimate Photo Studio + Lazy-Beginner UX)** specified and ready to build.
+**Status:** Phase 1 is built as a frontend-only prototype. **Next:** bug fixes and a localhost backend (P1.1 to P1.4), then Phase 1.5 (Photo Studio + Lazy-Beginner UX). Order and acceptance criteria: [architecture plan](../engineering/2026-12-23_architecture-and-production-plan.md). Visual walkthrough: [app guide](../2026-12-23_app-guide.html).
 
 ---
 
@@ -28,7 +28,8 @@ Designed for zero overwhelm on mobile (`320px+`, bottom tab bar) and desktop (ho
 | **4. Vault** | Private, organized photo history | Multi-album filter (`Official Baseline` vs `Pump / Motivation`), zone filter, **blur-by-default**, optional **Photo-Only Mode** (hide scores) | Partial (`Zone gallery + blur` done; `Album filter`, `Photo-Only` planned in P1.5) |
 | **5. Log** | 10-second body & context logging | Metric (`kg`, `cm`) weight + tape measurements + 1-tap context chips (`Morning Fasted`, `High Sodium`, `Low Sleep`, `Walked`, `Bloated`, `Rest Day`) | Partial (`Weight/tape/notes` done; `1-tap chips` planned in P1.5) |
 | **6. Trends & Milestones** | Long-term signal without emotional spikes | 7-day EMA weight chart, 4-zone trend charts, **Mini-Milestone roadmap** (3–4 kg chunks + optional non-food rewards), **Recomposition Detector**, correlation notes | Partial (`EMA + 4-zone charts + Recomp Detector` done; `Milestones + correlation` planned in P1.5) |
-| **Settings Drawer** | Safe configuration & data ownership | Multi-user switcher, South Asian/Global cutoffs, **Dysmorphia-Safe toggles** (hide BMI/weight, opt-out streaks, 2–4 wk cadence), JSON export/import, Local Ollama Vision endpoint | Partial (`Login + Profile + JSON + Blur` done; `Dysmorphia-Safe toggles + Ollama settings` planned in P1.5/P4) |
+| **Account** | Real sign-up and sign-in, private per-user data | Email + password, sign out, export everything, delete account | Planned in P1.3–P1.4 (today: profile picker without a password) |
+| **Settings Drawer** | Safe configuration & data ownership | Multi-user switcher, South Asian/Global cutoffs, **Dysmorphia-Safe toggles** (hide BMI/weight, opt-out streaks, 2–4 wk cadence), JSON export/import, Local Ollama Vision endpoint | Partial (`Profile + Blur` done; `profile picker` and `JSON backup` have gaps; `Dysmorphia-Safe toggles + Ollama settings` planned in P1.5/P4) |
 
 ---
 
@@ -58,7 +59,7 @@ Every photo entry carries clean, versioned metadata so future **Ollama Vision** 
 - `lighting`: `"diffuse_natural" | "room_consistent" | "overhead_harsh" | "other"`
 - `tags`: `string[]` (e.g., `["high_sodium", "low_sleep", "hydrated", "walked"]`)
 - `scores`: `Record<string, number>` (manual ground truth, **nullable** in Photo-Only Mode)
-- `aiSuggestion` *(Phase 4)*: `{ model, scores, confidence, createdAt }` — strictly separate from human scores.
+- `aiSuggestion` *(P1.4b)*: `{ model, scores, confidence, createdAt }` — strictly separate from human scores.
 
 ---
 
@@ -76,8 +77,9 @@ Every photo entry carries clean, versioned metadata so future **Ollama Vision** 
 
 ## 5. Privacy, PWA & Android Readiness
 
-- **100% Local-First MVP:** IndexedDB for photos, namespaced `localStorage` for multi-user metrics/profiles (`Arjun`, `Priya`, `Karthik` pre-seeded + custom users), JSON export/import backup.
-- **PWA Installed Experience:** `manifest.json`, `icon.svg`, `sw.js` offline service worker, React `ErrorBoundary`.
+- **Today (built):** IndexedDB for photos, namespaced `localStorage` for metrics and profiles (`Arjun`, `Priya`, `Karthik` pre-seeded + custom profiles). The JSON export does **not** include photos yet.
+- **Target (P1.3–P1.4):** localhost FastAPI + SQLite, photos as files on disk, accounts with hashed passwords, export with images, hard delete. No cloud, no remote deploy, no offline sync in v1.
+- **PWA:** `manifest.json`, `icon.svg`, `sw.js`, React `ErrorBoundary`. Offline use does not work yet because `sw.js` does not cache the app bundles.
 - **Android Path:**
   - **Primary (Capacitor):** `capacitor.config.ts` wraps `dist/` into `.apk` / `.aab` (native Camera for live Ghost Overlay, biometric vault lock, gentle local reminders, isolated storage).
   - **Alternative (React Native / Expo):** Shared pure `packages/metrics` core if 100% native UI is built later.
@@ -85,7 +87,19 @@ Every photo entry carries clean, versioned metadata so future **Ollama Vision** 
 
 ---
 
-## 6. Explicit Non-Goals (For Now)
+## 6. Known Gaps (2026-12-23 review)
+- Backup drops photos; import overwrites without validation or confirmation.
+- No authentication; the `pin` field is unused.
+- "7-day EMA" counts entries, not days.
+- Default date uses UTC (wrong before 05:30 IST).
+- Untouched rubric sliders save as 5, which would pollute ML ground truth.
+- Recomposition compares only the first and latest entries.
+- The AI prompt does not name the rubric keys (except `energy`).
+- No edit for entries, no delete confirmation, several unlinked form labels.
+
+---
+
+## 7. Explicit Non-Goals (For Now)
 - Full regional calorie/food database (link/companion mindset instead of competing with MacroFactor/MyFitnessPal).
 - Complex rep-by-rep gym logging (Micro-Menu covers beginners; free-text notes cover lifters).
 - Medical diagnosis or MRI-equivalent visceral fat claims.

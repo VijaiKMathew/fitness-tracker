@@ -10,6 +10,8 @@
 - **A (Recommended):** 100% local in browser (**IndexedDB** for photos + JSON export/import backup). Zero cloud cost, maximum privacy.
 - **B:** Connect cloud storage right away (Supabase Storage / Cloudflare R2).
 
+**Resolution (2026-12-23, supersedes A):** localhost FastAPI + SQLite backend with photos as files on disk. No cloud storage. See `AGENTS.md`.
+
 ### Q2. Image Analysis Starting Point
 - **A (Recommended):** Guided **manual 0–10 scoring** + **before/after slider** + **trends** first, then add a decoupled FastAPI Vision/VLM service in Phase 4.
 - **B:** Integrate an LLM Vision API key directly in Phase 1/2.

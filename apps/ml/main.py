@@ -12,7 +12,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "moondream")
@@ -37,7 +37,7 @@ Zone = Literal["abs", "biceps", "full_body", "face"]
 
 class AnalyzeRequest(BaseModel):
     zone: Zone
-    image_base64: str
+    image_base64: str = Field(..., min_length=16, max_length=14_000_000)
 
 
 def parse_clamped_scores(raw_text: str) -> dict[str, float]:
@@ -102,4 +102,7 @@ def analyze(req: AnalyzeRequest):
             "note": "Human-in-the-loop suggestion only; review before saving.",
         }
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Ollama error: {exc}") from exc
+        raise HTTPException(
+            status_code=502,
+            detail="Local Ollama vision service unavailable or returned an error.",
+        ) from exc

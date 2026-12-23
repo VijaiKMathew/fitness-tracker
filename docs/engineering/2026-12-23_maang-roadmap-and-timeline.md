@@ -6,6 +6,8 @@
 
 ---
 
+> **Note (2026-12-23):** this is a learning reference for how a large team would scale the app. The order actually being built is in the [architecture plan](2026-12-23_architecture-and-production-plan.md).
+
 ## 1. Visual Timeline (36 Weeks / ~9 Months)
 
 ```mermaid

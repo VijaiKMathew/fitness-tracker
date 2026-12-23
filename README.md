@@ -1,6 +1,6 @@
 # PhysiqueLog — Local-First Fitness & 4-Zone Progress Tracker
 
-A production-ready, privacy-first fitness tracker built with **React + TypeScript + Vite**. All data and body photos stay **100% local in your browser** (IndexedDB + localStorage) during the MVP phase, with clean adapter boundaries ready for a future FastAPI + **local Ollama Vision** service.
+A privacy-first fitness tracker built with **React + TypeScript + Vite**. Today it is a frontend-only prototype: data and body photos stay in your browser (IndexedDB + localStorage). Next is a **localhost-only backend** (FastAPI + SQLite) and a **local Ollama Vision** score suggestion. Note that JSON export does not include photos yet.
 
 ## Features (Phase 1 MVP)
 - **Dashboard:** Latest weight, 7-day EMA trend, BMI, Waist-to-Height Ratio (visceral-fat proxy), U.S. Navy Body Fat %, and 4-zone summary cards.
@@ -30,4 +30,4 @@ docker run -p 8080:80 fitness-tracker
 ```
 
 ## Documentation
-See [`docs/`](docs/) for research findings, feature prioritization, 4-zone metric rubrics, MLOps/DevOps blueprint, and open decisions.
+Start with the [app guide](docs/2026-12-23_app-guide.html). See [`docs/`](docs/) for research findings, feature prioritization, 4-zone metric rubrics, MLOps/DevOps blueprint, and open decisions.

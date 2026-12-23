@@ -6,6 +6,8 @@
 
 ---
 
+> **Note (2026-12-23):** the backend plan and the AI evaluation metrics now live in the [architecture plan](2026-12-23_architecture-and-production-plan.md).
+
 ## 1. Repository & Multi-App Scaling Path
 
 Start simple in Phase 1, evolve to a monorepo in Phase 3:
@@ -16,7 +18,7 @@ fitness-tracker/
 ├── docs/                       # Timestamped specs, ADRs, research
 ├── src/
 │   ├── core/                   # Pure domain logic (metrics, formulas, types)
-│   ├── storage/                # Pluggable adapter (IndexedDB → API/S3)
+│   ├── storage/                # Storage interface, planned in P1.2
 │   ├── components/             # Reusable UI components
 │   └── pages/                  # Dashboard, Body Log, Photo Vault, Compare
 ├── Dockerfile                  # Multi-stage Nginx production image
