@@ -240,6 +240,7 @@ test.describe("account mode", () => {
     await nav(page, "Log");
     await page.getByLabel("Weight (kg) *").fill("81.5");
     await page.getByRole("button", { name: "Save Check-in" }).click();
+    await expect(page.getByText("81.5 kg", { exact: true })).toBeVisible();
     await page.reload();
     await nav(page, "Log");
     await expect(page.getByText("81.5 kg", { exact: true })).toBeVisible();

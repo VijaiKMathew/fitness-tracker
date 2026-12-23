@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "moondream")
-PROMPT_VERSION = "rubric-v1"
+PROMPT_VERSION = "rubric-v2"
 RUBRIC_PATH = Path(os.getenv("RUBRIC_PATH", Path(__file__).resolve().parents[2] / "shared" / "rubric.json"))
 RUBRIC = json.loads(RUBRIC_PATH.read_text())
 
@@ -37,9 +37,9 @@ def build_prompt(zone: str) -> str:
     keys = ", ".join(f'"{f["key"]}"' for f in RUBRIC[zone]["fields"])
     return (
         f"You rate a fitness progress photo of the {RUBRIC[zone]['label']} zone.\n"
-        "Score each item from 0 to 10:\n" + "\n".join(lines) + "\n"
+        "Score each item on a 0 to 10 scale (NOT 0 to 1; 0 = lowest, 5 = average, 10 = highest):\n" + "\n".join(lines) + "\n"
         f"Reply with one JSON object with exactly these keys: {keys}. "
-        "Values are numbers. Never diagnose medical conditions."
+        "Values are numbers from 0 to 10. Never diagnose medical conditions."
     )
 
 
