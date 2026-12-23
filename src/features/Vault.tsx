@@ -92,7 +92,7 @@ function PhotoCard({ photo, props }: { photo: PhotoEntry; props: ViewProps }) {
         )}
         {!hideScores && store.suggest && (
           <button type="button" className="btn" onClick={suggest}>
-            Suggest score
+            Suggest score (experimental)
           </button>
         )}
         <button type="button" className="btn btn-danger" aria-label="Delete photo" onClick={remove}>
@@ -103,6 +103,10 @@ function PhotoCard({ photo, props }: { photo: PhotoEntry; props: ViewProps }) {
       {suggestion && !hideScores && (
         <div className="notice">
           <strong>AI suggestion</strong> ({suggestion.model}). Nothing is saved unless you choose it.
+          <div>
+            <strong>Experimental:</strong> these scores may not reflect your photo. Do not use them to judge
+            progress.
+          </div>
           <ul>
             {ZONE_META[photo.zone].fields.map((f) => (
               <li key={f.key}>
