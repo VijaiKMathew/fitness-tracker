@@ -1,171 +1,185 @@
-# Architecture & Productionization Plan
+# Architecture and Phased Plan
 
-**Version:** 0.5.0  
+**Version:** 1.0.0  
 **Date:** 2026-12-23  
-**Status:** P1.1 bug fixes are done (21/21 Vitest, 6/6 Playwright, build pass). Habit check-ins, mini-milestones, compare modes and a direct Suggest Score button also landed in P1, ahead of their planned phases. **Next:** P1.2 to P1.4.  
-**Goal:** A calm, privacy-first fitness tracker with a real frontend and backend, running on localhost, while practicing CI/CD and local **Ollama Vision** MLOps.
-
-A visual walkthrough of the app, codebase and architecture is in the [app guide](../guides/2026-12-23_app-guide.html).
+**Goal:** a calm, private fitness tracker with a real frontend and backend on localhost, while practising CI/CD and local vision-model MLOps.  
+Requirement-by-requirement status: [product spec](../product/2026-12-23_research-and-product-spec.md).
 
 ---
 
-## 1. Architecture
+## 1. Where the work is (as of 2026-12-23)
 
-### Current (built)
+| Location | Branch | Latest commit | Contains | Merged / pushed |
+|---|---|---|---|---|
+| `~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker` | `main` | `d936bcc` | P1 and P1.1 | On GitHub |
+| `~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker-phases` (Git worktree) | `all-phases` | `0c0a448` (code), from `3441bbe` | P1.2 to P2 partial, P4 harness | **Not merged, not pushed** |
+
+- Documentation updates made after `0c0a448` are on `all-phases`; check `git status` there.
+- The earlier worktree `fitness-tracker-p1.1` (branch `p1.1-fixes`) was merged and removed.
+- **Data warning:** the API stores accounts and photos in `data/` inside whichever folder you start it from. Do not remove the worktree while it holds real data.
+
+To run the new app:
+
+```bash
+cd ~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker-phases
+npm install
+npm run api     # terminal 1, port 8000
+npm run dev     # terminal 2, open the address it prints
+npm run ml      # optional terminal 3, port 8001, needs Ollama and a vision model
+```
+
+## 2. Test results (branch `all-phases`, 2026-12-23)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | Passed |
+| `npm test` (frontend) | 28 of 28 |
+| `npm run test:api` | 8 of 8 |
+| `npm run test:ml` | 11 of 11 |
+| `npm run test:e2e` (starts its own API with a temporary data folder) | 12 of 12 |
+| `npm run build` | Passed; first load 221 kB (71 kB gzip), charts load on demand (412 kB) |
+| Live run: register, upload, suggest, delete account | Passed; suggestion correctly reports the AI as unavailable |
+| Design detector (source and sign-in page) | No findings |
+| `docker-compose config` | Valid. **Images not built, stack not run** |
+| CI on GitHub | **Not run** for this branch |
+| Web `Dockerfile` build | Passed for P1.1; **not repeated** since |
+| Real vision model | **Never run** |
+| Final code and security review | **Not done** (interrupted) |
+
+## 3. Architecture (as built)
 
 ```text
 Browser: React + TypeScript + Vite
-  App.tsx ──> core/metrics.ts          (pure formulas)
-         └──> storage/db.ts ──> localStorage  (users, profile, body, photo metadata)
-                            └──> IndexedDB    (photo data URLs)
-
-apps/ml (FastAPI + Ollama)  : scaffold, not called by the frontend
+  App.tsx (shell) ──> features/{Auth,Today,Capture,Compare,Vault,Log,Trends,Settings,...}
+                          │            └──> core/  (metrics, backup, habits, quality, date)
+                          ▼
+                    storage/types.ts (Store)
+              local.ts ──┘            └── http.ts ── /api (same origin, Vite proxy)
+        localStorage + IndexedDB                        │
+             (demo mode)                                ▼
+                                  apps/api  FastAPI, 127.0.0.1:8000
+                                     │            │              │
+                                  SQLite    data/private-photos   ▼
+                                                        apps/ml  127.0.0.1:8001 ──> Ollama
+shared/rubric.json  is read by the app, apps/api and apps/ml
 ```
 
-### Target (P1.4 onward)
+The browser never calls `apps/ml`. Composite scores are computed in the frontend; the API stores raw values and sub-scores.
 
-```text
-Browser: React app
-  features/* ──> storage interface ──> HTTP client  (/api, same origin via Vite proxy)
-                                            │
-apps/api (FastAPI, 127.0.0.1:8000)          ▼
-  auth │ profile │ body │ photos │ export │ account delete │ suggest
-     │                    │                                   │
-     ▼                    ▼                                   ▼
-  SQLite             data/private-photos/               apps/ml (127.0.0.1:8001)
-                     (gitignored, not web-served)              │
-                                                              ▼
-                                                        Ollama (local)
-```
+### Data model (SQLite, migration 1)
 
-The browser never calls `apps/ml` directly. Health formulas and composite scores stay in `src/core/metrics.ts`; the API stores raw values and sub-scores only.
-
-### Data model (SQLite)
-
-| Table | Columns | Notes |
-|---|---|---|
-| `users` | `id`, `email` (unique), `password_hash`, `created_at` | argon2id hashes |
-| `sessions` | `token_hash`, `user_id`, `expires_at` | server-side, revocable |
-| `profiles` | `user_id` (PK), `height_cm`, `sex`, `age`, `population`, `target_weight_kg` | one per account |
-| `body_entries` | `user_id`, `id` (PK together), `date`, `weight_kg`, `waist_cm`, `neck_cm`, `hip_cm`, `chest_cm`, `bicep_left_cm`, `bicep_right_cm`, `notes` | |
-| `photo_entries` | `user_id`, `id` (PK together), `date`, `zone`, `context`, `scores` (JSON, nullable), `file_name`, `mime`, `notes` | `scores` is null when unrated |
-| `ai_suggestions` | `id`, `user_id`, `photo_id`, `model`, `prompt_version`, `scores` (JSON), `latency_ms`, `created_at` | never overwrites human scores |
+| Table | Columns |
+|---|---|
+| `users` | `id`, `email`, `password_hash`, `created_at` |
+| `sessions` | `token_hash`, `user_id`, `expires_at` |
+| `profiles` | `user_id`, `profile` (JSON), `preferences` (JSON) |
+| `body_entries` | `user_id`, `id`, `date`, weight and tape columns, `notes`, `tags` |
+| `photo_entries` | `user_id`, `id`, `date`, `zone`, `context`, `album_type`, `camera_type`, `lighting`, `tags`, `scores`, `score_source`, `notes`, `file_name`, `mime` |
+| `habits` | `user_id`, `date`, `items` |
+| `ai_suggestions` | `id`, `user_id`, `photo_id`, `zone`, `model`, `prompt_version`, `status`, `scores`, `human_scores_before`, `latency_ms`, `created_at` |
 
 ### API
 
-Every route except register and login requires a session, and every query is filtered by the session's `user_id`.
+All routes except health, register and login need a session.
 
-| Method and path | Job |
+| Route | Job |
 |---|---|
-| `POST /api/auth/register`, `/login`, `/logout`; `GET /api/auth/me` | accounts and sessions |
-| `GET`, `PUT /api/profile` | profile |
-| `GET`, `POST /api/body`; `PATCH`, `DELETE /api/body/{id}` | body entries |
-| `GET`, `POST /api/photos`; `PATCH`, `DELETE /api/photos/{id}` | photo entries (multipart upload) |
-| `GET /api/photos/{id}/image` | authenticated image bytes |
+| `GET /api/health` | liveness |
+| `POST /api/auth/register · login · logout`, `GET /api/auth/me` | accounts |
+| `DELETE /api/account` | delete rows and photo files (password required) |
+| `GET · PUT /api/profile` | profile and preferences |
+| `GET /api/habits`, `PUT /api/habits/{date}` | daily check-ins |
+| `GET · POST /api/body`, `PATCH · DELETE /api/body/{id}` | body entries |
+| `GET · POST /api/photos`, `PATCH · DELETE /api/photos/{id}` | photo entries (multipart upload) |
+| `GET /api/photos/{id}/image` | owner-only image |
 | `POST /api/photos/{id}/suggest` | AI suggestion through `apps/ml` |
-| `GET /api/export` | zip with JSON **and images** |
-| `DELETE /api/account` | hard delete of rows and files |
+| `POST /api/import?mode=merge or replace` | repeatable merge, or full replace |
+| `GET /api/export` | zip of data and images |
 
-### Security and privacy rules
-- Both services bind to `127.0.0.1`. No remote deploy.
-- Session cookie is `httpOnly` and `SameSite=Strict`; login is rate limited.
-- Uploads: accept JPEG, PNG and WebP only (no SVG), enforce a size limit, re-encode to strip EXIF/GPS, save under random file names outside the web root.
-- No photo bytes or passwords in logs.
-- v1 has **no offline sync**: the app needs the local API running.
+## 4. Phases
 
----
-
-## 2. Phased Plan
-
-### P1: Local frontend prototype (built)
-Dashboard, Body Log, Photo Vault with 0–10 rubric, wipe compare, trend charts, blur toggle, JSON export/import, demo profiles, PWA files, Dockerfile, CI workflow, `apps/ml` scaffold.
-
-### P1.1: Fix known bugs
-| Item | Done when | Status |
+| Phase | Scope | Status |
 |---|---|---|
-| Git repository and first commit | no user photos or secrets tracked | Done |
-| Backup includes images and habits | export then import in a clean browser shows every photo | Done |
-| Import is validated and confirmed | a bad file changes nothing | Done |
-| Local date, not UTC | at 03:00 IST the default date is today | Done |
-| Time-aware EMA: `alpha = 1 - 0.75^days` (minimum 1 day) | daily entries unchanged; longer gaps weigh the new value more | Done |
-| Unrated scores are not saved as 5 | untouched sliders save no value | Done. Scores saved earlier keep their 5s |
-| Delete confirmation; storage errors shown | no silent loss | Done. Storage-error messages are not tested automatically |
-| `.dockerignore` | `docker build` succeeds on macOS | Done. Built and served with Podman; the container needed `--add-host` to work around a DNS fault on this Mac's Podman |
-| 320px test asserts no overflow | test fails when overflow is introduced | Done. It found and fixed a Photo Vault overflow |
+| P1 | Browser-only prototype | **Done**, on `main` |
+| P1.1 | Data-safety bug fixes | **Done**, on `main` |
+| P1.2 | Storage interface, split `App.tsx` | **Done**, `all-phases` |
+| P1.3 | Backend API | **Done**, `all-phases` |
+| P1.4 | Connect frontend, sign-in, import | **Done**, `all-phases` |
+| P1.4b | Suggest score | **Built**, no real model yet |
+| P1.4c | Compose and CI | **Partial**: written, not run |
+| P1.5 | Photo studio and beginner experience | **Mostly done** |
+| P2 | Timelapse, Android, linting | **Partial**: timelapse only |
+| P3 | Hosted deployment | **Excluded** until you decide to deploy |
+| P4 | Vision AI and MLOps | **Partial**: harness and image-quality hints |
 
-### P1.2: Storage interface and UI split
-- A `Storage` interface with async per-entry `create`, `update`, `delete`. Replace the save-whole-list effects.
-- Split `App.tsx` into one module per section under `src/features/`.
-- **Done when:** existing tests and E2E pass with the local adapter, and no component imports `db.ts` directly.
+### P1: prototype
+Local profiles, body log, photo vault with rubric, wipe compare, trends, backup, PWA files, Dockerfile, CI, model-service scaffold.
 
-### P1.3: Backend `apps/api`
-- FastAPI, SQLite, migrations, the data model and API above.
-- **Done when:** `pytest` covers auth, upload validation, export, account delete, and proves user A cannot read, change or delete user B's rows or images.
+### P1.1: bug fixes
+Backup includes images; validated, confirmed import; local dates; time-aware trend; unrated scores not saved as 5; delete confirmation; storage errors shown; `.dockerignore`; 320px test.
 
-### P1.4: Connect frontend and migrate data
-- HTTP adapter, sign up and sign in screens, Vite `/api` proxy.
-- One-time import that reads **IndexedDB and localStorage directly** (the old JSON export has no images). The user picks which local profile goes into their account. Re-running it creates no duplicates.
-- Demo profiles are not imported (their images are SVG).
-- **Done when:** counts of entries and images match before and after, and local data is kept until the user confirms.
+### P1.2: storage and UI split
+`Store` interface with one write per record, browser and server adapters, one module per section, lazy-loaded charts. **Done when** tests pass and screens depend on the interface. *Exception:* Settings still calls the server and browser modules directly for import and account deletion.
 
-### P1.4b: Suggest score
-- A shared rubric definition (keys, direction, anchors) used by both TypeScript and Python.
-- `apps/ml` prompt lists exact keys and which are lower-is-better, requests JSON output, rejects unknown or missing keys.
-- UI shows the suggestion next to the user's score. Nothing is saved without the user's action.
-- **Done when:** a mocked-model test covers valid, partial and malformed replies, and Ollama-off shows a calm error.
+### P1.3: backend
+**Done when** `pytest` covers auth, upload validation, import, export, account deletion, and shows user B cannot read, change or delete user A's data. Met.
 
-### P1.4c: Run and verify together
-- `docker-compose` for web, api, ml. CI runs typecheck, Vitest, pytest, build and Playwright.
+### P1.4: connect
+**Done when** entry and image counts match after import, a second import adds nothing, and browser data stays until you delete it. Met in end-to-end tests.
 
-### P1.5: Photo Studio and Lazy-Beginner UX
-Three testable slices, with API migrations for the new fields.
+### P1.4b: suggest score
+**Done when** valid, partial, malformed and model-off replies are handled. Met with a mocked model. *Remaining:* install a vision model (`ollama pull moondream`, about 1.7 GB) and try it.
 
-- **Slice A: data model and pure domain logic (`src/core/` + tests)**
-  - Extend `PhotoEntry` with backward-compatible optional fields: `albumType` (`"official" | "motivation_pump"`), `cameraType` (`"rear_distance" | "front_close" | "imported"`), `lighting`, `tags`.
-  - Add `HabitEntry` (Non-Zero Day check-ins, `restDay`, optional micro-menu action), a milestone generator `buildMilestones(startKg, targetKg, chunkKg)` tracked against the weight trend, and `ProfilePreferences` (`photoOnlyMode`, `hideBmiWeight`, `streaksEnabled`, `checkInCadenceDays`).
-  - Unit tests: milestone generation, official-only trend filtering, Non-Zero Day logic, backward-compatible JSON import.
-- **Slice B: six-section UI and lazy-beginner hub**
-  - Six sections (Today, Capture, Compare, Vault, Log, Trends) plus a Settings drawer; mobile thumb-zone bottom bar from 320px.
-  - Today: 1-tap Non-Zero Day buttons, 2/5/10-minute no-equipment micro-menu, mini-milestone bar with optional non-food reward label, calm trend readout, adherence-neutral wording (no red failure banners).
-  - Log and Vault: 1-tap context chips (`Morning Fasted`, `High Sodium`, `Low Sleep`, `Walked`, `Bloated`, `Rest Day`), official vs pump/motivation album filter, toggles for photo-only mode, hiding BMI/weight, and streaks off/freeze.
-- **Slice C: capture studio and multi-mode compare**
-  - Ghost overlay camera (`getUserMedia` + `<canvas>`): previous photo over the live view, opacity slider, rule-of-thirds and center-line grid, 3s/5s/10s countdown, lens/distance checklist, fallback to file upload when the camera is denied or unavailable.
-  - Bulk import and retro-crop: align historical photos to the zone baseline with pan/zoom.
-  - Side-by-side (with date/weight/waist badges) and cross-dissolve fade beside the wipe slider; gentle warning on `front_close` vs `rear_distance`.
-- Verify every slice with typecheck, tests, build, and localhost checks at 320px, desktop and keyboard only.
+### P1.4c: run and verify together
+**Done when** the compose stack serves the app and CI runs typecheck, Vitest, both pytest suites, build and Playwright. *Remaining:* build and run compose (downloads `python:3.12-slim` and packages); push and watch CI.
 
-### P2: Timelapse and Android
-- On-device timelapse of `official` zone photos via `<canvas>` + `MediaRecorder` (WebM) or GIF, with date/weight stamps and frame-speed control.
-- Capacitor Android build (`npx cap add android`, `@capacitor/camera`), biometric vault lock, gentle 2–4 week local reminders. The phone needs a reachable API, so decide then between a LAN server and a hosted one.
-- ESLint/Prettier and accessibility checks in CI.
+### P1.5: photo studio and beginner experience
+| Slice | Status |
+|---|---|
+| A. Data model and logic | Done |
+| B. Six sections and Today | Done; missing guidance cards, weekly view, discreet mode, milestone roadmap |
+| C. Camera, bulk import, compare modes | Done; real camera untested |
 
-### P3: Hosted deployment (only when you decide to deploy)
-- PostgreSQL with row-level security, encrypted S3/R2 with pre-signed URLs, passkeys/OAuth, HTTPS, GDPR/DPDP export and delete.
-- `packages/metrics` and `packages/ui` if a second app appears.
+### P2: timelapse and Android
+- Done: WebM timelapse.
+- Not built: GIF, Capacitor Android, biometric lock, reminders (needs a Java runtime and a choice between a local-network and a hosted API; a local network would change the localhost-only decision).
+- Not built: ESLint, Prettier, accessibility checks in CI.
 
-### P4: Vision AI and MLOps
-- MediaPipe Pose and FaceMesh alignment, blur and exposure gate.
-- Model benchmark (`moondream`, `llama3.2-vision`, larger) behind the same schema.
-- Eval harness and drift monitoring, see section 3. Check consistency across lighting, skin tones and genders.
+### P3: hosted deployment (excluded for now)
+PostgreSQL with row-level security, encrypted object storage, passkeys or OAuth, HTTPS, data-protection export and delete. Note that `vercel.json` would deploy only the browser demo.
 
----
+### P4: vision AI and MLOps
+- Built: `apps/ml/eval.py`, blur and exposure hints, prompt versioning.
+- Not built: MediaPipe alignment, model benchmark, drift monitoring, fairness checks across lighting, skin tones and genders.
+- No results exist.
 
-## 3. AI Evaluation Plan
-**No evaluation has been run yet.** Targets are proposals to revisit after the first baseline.
+## 5. AI evaluation plan
 
-| Metric | Definition | Proposed target |
+Run with `python3 apps/ml/eval.py`. It reads the app database and prints, per model, prompt and zone:
+
+| Metric | Meaning | Proposed target |
 |---|---|---|
-| MAE | mean absolute difference between AI and human sub-score (0–10) | below 1.5 and below the baseline |
-| Spearman ρ | rank agreement per sub-metric across photos | at least 0.5 |
-| Complete-JSON rate | replies with every required key and valid numbers | at least 95% |
-| Latency | p95 seconds per image on this Mac | under 30 s |
-| Baseline | predict the mean human score of the training photos for that sub-metric | the model must beat it |
+| Mean absolute error | average gap from your 0–10 score | below 1.5 and below the baseline |
+| Spearman | same ordering of photos as yours | at least 0.5 |
+| Complete-reply rate | every rubric key, valid numbers | at least 95% |
+| Latency p95 | 95th percentile per image | under 30 s |
+| Baseline | predict your average from the training photos | the model must beat it |
 
-Rules: use only explicitly rated human scores; report per zone, per sub-metric and by capture context; keep a fixed held-out set; record model and prompt version. Use at least 30 rated photos per zone before reading MAE or ρ.
+Rules: only scores set before seeing a suggestion; a fixed one-in-five test split; at least 30 rated photos per zone before drawing conclusions.
 
----
+## 6. Next steps
 
-## 4. Quality Gates
-- No raw user photos or secrets in Git.
-- Error states are calm and actionable; no scolding copy.
-- Every feature ships with unit tests, and E2E from P1.4c.
+| # | Step | Needs your approval |
+|---|---|---|
+| 1 | Final code and security review of `all-phases` | No |
+| 2 | Commit, merge into `main`, push (the repository is public) | Yes |
+| 3 | Build and run compose | Yes: downloads |
+| 4 | Install a vision model and test suggestions | Yes: download |
+| 5 | UI critique, keyboard walkthrough, real-camera test | Camera: you |
+| 6 | Rewrite the HTML app guide for the new architecture | No |
+| 7 | Remaining P1.5 items, then P2 | Some downloads |
+
+## 7. Quality gates
+- No real photos, databases or secrets in Git.
+- Calm, actionable errors; no scolding copy.
+- Every feature ships with tests.

@@ -1,105 +1,165 @@
 # PhysiqueLog — Product Specification
 
-**Version:** 0.5.0  
+**Version:** 1.0.0  
 **Date:** 2026-12-23  
-**Status:** Phase 1 is a frontend-only prototype with the P1.1 bug fixes. **Next:** localhost backend (P1.2 to P1.4), then the rest of Phase 1.5. Order and acceptance criteria: [architecture plan](../engineering/2026-12-23_architecture-and-production-plan.md). Visual walkthrough: [app guide](../guides/2026-12-23_app-guide.html).
+**Status:** Phases P1 to P1.1 are on `main`. P1.2 to P2 (partial) and the P4 harness are built on branch `all-phases`, **not merged or pushed**. Phase detail, branch locations and test results: [architecture and phased plan](../engineering/2026-12-23_architecture-and-production-plan.md).
+
+**Status key** (describes branch `all-phases`): **Done** = built and covered by an automated test · **Built** = built, not tested or not verified against the real thing · **Partial** · **Not built** · **Excluded** = deliberately out.
 
 ---
 
-## 1. Product Vision & Community Foundation
+## 1. Vision and research basis
 
-Synthesized from extensive Reddit & X/Twitter research ([deep research report](../research/2026-12-23_deep-research-photo-tracking-and-lazy-ux.md)):
-- **Primary Differentiator:** Privacy-first, **4-zone image progress tracker** (**Abs**, **Biceps**, **Full Body**, **Face**) built around scientific consistency (ghost overlay, lighting/lens/pump tagging, wipe/side-by-side/fade/timelapse comparison) and honest proxies for South Asian body composition.
-- **Secondary Differentiator:** **Anti-guilt, beginner & "too lazy to exercise" UX** inspired by *Happy Scale* (mini-milestones), *MacroFactor* (adherence-neutral tone), *Gentler Streak* (valid rest days), and *Finch* (opt-out streaks & tiny wins).
-- **Scientific Reality Check (Visceral Fat):** MRI/CT are required to measure internal visceral adipose tissue (VAT). Smartphone photos and BIA smart scales **cannot** measure VAT directly. PhysiqueLog tracks **Waist-to-Height Ratio (WHtR < 0.50 target)**, **South Asian waist cutoffs** (`≥ 90 cm` male / `≥ 80 cm` female), and **visual bloating/subcutaneous proxies**, always labeled as *estimates / visual indices*.
-- **South Asian / Indian Clinical Defaults:** Asian BMI (`18.5–22.9` normal, `23.0–24.9` overweight, `≥ 25.0` obese I, `≥ 30.0` obese II). Default starter profile: Male, age 32, 166 cm, 100 kg baseline (with toggle for Global WHO and Female U.S. Navy equations).
+From the Reddit and X/Twitter research ([deep research report](../research/2026-12-23_deep-research-photo-tracking-and-lazy-ux.md)):
+- **Main differentiator:** a private, four-zone photo progress tracker (**Abs, Biceps, Full Body, Face**) built around consistent capture and honest body-composition proxies.
+- **Second differentiator:** an anti-guilt, beginner and "too lazy to exercise" experience (mini-milestones, neutral tone, valid rest days, opt-out streaks, tiny wins).
+- **Visceral fat:** only MRI or CT measure it. The app uses waist-to-height ratio, South Asian waist cutoffs and visual scores, always labelled as estimates.
+- **Defaults:** metric units, South Asian BMI and waist cutoffs, male, 166 cm, with a global option.
 
----
+## 2. Requirements from the project owner
 
-## 2. Information Architecture (6 Calm Sections + Settings Drawer)
+| ID | Requirement | Status |
+|---|---|---|
+| O1 | End-to-end app with a real backend and frontend | Done on `all-phases` |
+| O2 | Backend runs on localhost only: FastAPI + SQLite, photos as files, real accounts, hashed passwords | Done |
+| O3 | Backend is the source of truth; existing browser data is imported once | Done. Browser-only "demo mode" remains for trying the app |
+| O4 | Metric units by default | Done |
+| O5 | Manual 0–10 scoring first, then local Ollama vision suggestions, small model first | Built. No vision model is installed, so never run against a real model |
+| O6 | Dockerfile, Vercel/Cloudflare config and CI for production parity, with no remote deploy | Partial. Compose and new CI not yet run |
+| O7 | Spec, plan and an HTML guide explaining the app, code, architecture, features and evaluation | Spec and plan current. **The HTML guide is out of date** |
+| O8 | Complete all phases and tasks | Partial. See section 9 |
 
-Designed for zero overwhelm on mobile (`320px+`, bottom tab bar) and desktop (horizontal tabs):
+## 3. Sections and features
 
-| Section | Core Job | Beginner / Lazy-Friendly Design | Status |
-|---|---|---|---|
-| **1. Today (Home)** | Answer *"what is the ONE tiny thing I can do today?"* | Non-Zero Day check-in (≤ 2 taps), active Mini-Milestone bar (e.g., `100 → 96 kg`), 7-day EMA weight, 2/5/10-min No-Equipment Micro-Menu, gentle Rest Day option | Partial (habit check-ins and milestones are on the dashboard; no Today screen or micro-menu) |
-| **2. Capture** | Take or import consistent, distortion-free progress photos | Zone picker, **Official vs Pump/Motivation** album tag, **Ghost Overlay** (opacity slider), grid/level, 3s/5s/10s timer, lens/distance tip (`rear_distance` vs `front_close`), bulk import & retro-crop | Partial (upload, rubric, album and camera fields; no ghost camera, timer or bulk import) |
-| **3. Compare** | Prove real visual progress beyond scale noise | **Wipe Slider**, **Side-by-Side** (with date/weight/waist badge), **Cross-Dissolve Fade**, **Timelapse preview/export (WebM/GIF)**, gentle context/lens mismatch banner | Partial (wipe, side-by-side, fade; no timelapse) |
-| **4. Vault** | Private, organized photo history | Multi-album filter (`Official Baseline` vs `Pump / Motivation`), zone filter, **blur-by-default**, optional **Photo-Only Mode** (hide scores) | Partial (gallery, blur, partial photo-only mode; no album filter) |
-| **5. Log** | 10-second body & context logging | Metric (`kg`, `cm`) weight + tape measurements + 1-tap context chips (`Morning Fasted`, `High Sodium`, `Low Sleep`, `Walked`, `Bloated`, `Rest Day`) | Partial (`Weight/tape/notes` done; `1-tap chips` planned in P1.5) |
-| **6. Trends & Milestones** | Long-term signal without emotional spikes | 7-day EMA weight chart, 4-zone trend charts, **Mini-Milestone roadmap** (3–4 kg chunks + optional non-food rewards), **Recomposition Detector**, correlation notes | Partial (`EMA + 4-zone charts + Recomp Detector` done; `Milestones + correlation` planned in P1.5) |
-| **Account** | Real sign-up and sign-in, private per-user data | Email + password, sign out, export everything, delete account | Planned in P1.3–P1.4 (today: profile picker without a password) |
-| **Settings Drawer** | Safe configuration & data ownership | Multi-user switcher, South Asian/Global cutoffs, **Dysmorphia-Safe toggles** (hide BMI/weight, opt-out streaks, 2–4 wk cadence), JSON export/import, Local Ollama Vision endpoint | Partial (`Profile + Blur` done; `profile picker` and `JSON backup` have gaps; `Dysmorphia-Safe toggles + Ollama settings` planned in P1.5/P4) |
+Six sections plus a Settings drawer ([DESIGN.md](../../DESIGN.md)). Bottom tab bar on phones, pills on desktop, down to 320px.
 
----
+### Today
+| Requirement | Status |
+|---|---|
+| Non-Zero Day check-in in two taps or fewer, rest day valid | Done |
+| Full habit list (walk 5/10/20, stretch or desk break, and others) | Partial: five options |
+| 2/5/10 minute no-equipment menu | Built |
+| Mini-milestones about 4 kg apart, tracked on the trend weight, optional non-food reward | Done |
+| Trend weight with a calm direction statement; one main next action | Done |
+| Optional streak with freeze days, off by default | Done |
+| Weekly dot view | Not built |
+| Beginner guidance cards (walking, protein, hydration, spot reduction) | Not built |
 
-## 3. Core Metrics & 4-Zone Photo Rubric
+### Capture
+| Requirement | Status |
+|---|---|
+| Zone, album (official or pump), context, camera distance, lighting, context chips | Done. Lighting values differ from the contract in section 5 |
+| File upload, re-encoded (max 2048px, location data removed) | Done |
+| Camera with ghost overlay, opacity, thirds and centre grid, 3/5/10 s timer | Done with a synthetic camera; **not tried on a physical camera** |
+| Clear fallback when the camera is denied | Done |
+| Level guide; full distance and lighting checklist | Partial: one text tip |
+| Bulk import with zoom and pan against the baseline | Done |
+| Blur and exposure warnings | Built |
 
-### A. Non-Image Metrics
-- **Body Weight (`kg`)** → 7-day EMA moving average + weekly trend rate.
-- **Height (`cm`) & BMI (`kg/m²`)** → South Asian or Global WHO status classification.
-- **WHtR** (`waist / height`) → Primary non-imaging visceral-fat proxy (target `< 0.50`; at `166 cm`, waist `< 83 cm`).
-- **U.S. Navy Body Fat %** → Male (`waist, neck, height`) & Female (`waist, hip, neck, height`).
-- **Tape Measurements (`cm`)** → Waist, Neck, Hip (optional), Chest, Bicep L/R, Thigh (future).
-- **Mini-Milestones** → Auto-split total target (e.g., `100 → 68 kg`) into 8–10 manageable **3–4 kg checkpoints** tracked against the **7-day EMA trend**, never raw water-weight dips.
+### Compare
+| Requirement | Status |
+|---|---|
+| Wipe, side-by-side with date/weight/waist, cross-fade | Done |
+| Context and camera-distance mismatch warnings | Done |
+| Timelapse of official photos with date/weight stamp and speed control, WebM | Done |
+| GIF export | Not built |
 
-### B. Image-Based 4-Zone Rubric (0–10 → 0–100 Composite)
-Full formulas & anchors: [4-Zone Photo Metric Rubric](2026-12-23_four-zone-metric-rubric.md).
-- **Abs (`abs`):** Subcutaneous Leanness (30%), Bloating (20%, inverted), Six-Pack Definition (30%), Lower-Ab Tightness (20%).
-- **Biceps (`biceps`):** Apparent Peak/Size (35%, paired with L/R tape), Vascularity/Veins (25%), Muscle Separation (40%).
-- **Full Body (`full_body`):** Overall Leanness (35%), V-Taper/Proportions (25%), Muscularity/Tone (25%), Posture & Symmetry (15%).
-- **Face (`face`):** Facial Chubbiness (25%, inverted), Jawline Definition (30%), Puffiness/Water (15%, inverted), **Energy / Alertness** (20%: `0–3` Drowsy · `4–6.5` Active · `7–10` Energetic), Overall Refreshed Look (10%).
+### Vault
+| Requirement | Status |
+|---|---|
+| Zone and album filters, blur by default | Done. The blur choice is not remembered |
+| Rate or re-rate a saved photo; delete with confirmation | Done |
+| AI suggestion shown beside your score, saved only when you choose | Done with a mocked reply |
+| Photo-only mode hides scores everywhere | Done |
 
-### C. Required Photo Metadata Contract (MLOps-Ready)
-Every photo entry carries clean, versioned metadata so future **Ollama Vision** and **MediaPipe** pipelines never mix apples with oranges:
-- `zone`: `"abs" | "biceps" | "full_body" | "face"`
-- `albumType`: `"official" | "motivation_pump"` *(default trend charts include `"official"` only)*
-- `context`: `"morning_fasted" | "post_workout_pump" | "other"`
-- `cameraType`: `"rear_distance" | "front_close" | "imported"` *(flags arm's-length facial distortion)*
-- `lighting`: `"diffuse_natural" | "room_consistent" | "overhead_harsh" | "other"`
-- `tags`: `string[]` (e.g., `["high_sodium", "low_sleep", "hydrated", "walked"]`)
-- `scores`: `Record<string, number>` (manual ground truth, **nullable** in Photo-Only Mode)
-- `aiSuggestion` *(P1.4b)*: `{ model, scores, confidence, createdAt }` — strictly separate from human scores.
+### Log
+| Requirement | Status |
+|---|---|
+| Weight and tape entry (waist, neck, hip, chest, biceps), notes, one-tap chips | Done |
+| Edit and delete entries | Done |
+| Note explaining short-term water-weight jumps | Not built |
+| Thigh measurement | Not built |
 
----
+### Trends and milestones
+| Requirement | Status |
+|---|---|
+| Time-aware 7-day trend, BMI, waist-to-height, Navy body fat, waist cutoff | Done |
+| Four zone charts using official photos only; face energy line | Done |
+| Recomposition detector | Partial: compares first and latest only |
+| Milestone roadmap view | Not built here (next milestone is on Today) |
+| Cross-metric correlation notes | Not built |
 
-## 4. Lazy-Beginner & Anti-Anxiety Feature Spec (Phase 1.5)
+### Settings, account and data
+| Requirement | Status |
+|---|---|
+| Profile, cutoffs, check-in cadence, reward | Done |
+| Hide weight and BMI, photo-only, streak toggle | Done |
+| Discreet mode | Not built |
+| Register, sign in, sign out, delete account | Done |
+| Change or reset password | Not built |
+| JSON backup with images; validated, confirmed import | Done |
+| Server zip export (`GET /api/export`) | Built; no button for it |
+| Copy browser data into an account, repeatable, browser copy kept until you delete it | Done |
 
-1. **Non-Zero Day Logger:** 1-tap daily buttons — *Walked (5/10/20 min)*, *Micro-Workout (2–5 min)*, *Drank Water*, *Protein Meal*, *Stretched / Desk Break*, or *Planned Rest Day*. All keep momentum gently without guilt.
-2. **2 / 5 / 10-Minute No-Equipment Micro-Menu:** Beginner-friendly zero-gym actions tailored to heavy starting weights (`100 kg+`, joint-friendly: seated/wall pushups, marching in place, post-meal 10-min walk, neck/shoulder mobility).
-3. **Adherence-Neutral Habit View:** Optional gentle weekly dot grid (no broken-streak fire icon turning red; **free rest/freeze days** and **streak opt-out** toggle).
-4. **Healthy Photo Cadence Setting:** Default check-in reminder label: **every 2–4 weeks** (body) or **weekly** (face/debloat). Never scolds missed photos.
-5. **Quick Context Chips for Puffiness/Bloat:** Explains overnight scale/face jumps (*"High sodium + low sleep often causes 1–2 kg temporary water retention — trust your 7-day EMA"*).
-6. **Dysmorphia-Safe Preferences:** Independently toggle `Blur photos by default`, `Photo-Only Mode (hide 0–10 scores)`, `Hide BMI / weight numbers`, and `Discreet mode`.
-7. **Realistic Beginner Guidance (South Asian Context):** Calm info cards highlighting walking consistency, realistic protein (`1.2–1.5 g/kg`), hydration/fiber, and why spot-reduction is a myth.
+## 4. Metrics and photo rubric
 
----
+- Weight trend: `alpha = 1 - 0.75^days` (at least one day).
+- BMI (South Asian or WHO), waist-to-height (target under 0.50), U.S. Navy body fat.
+- Rubric, defined once in [`shared/rubric.json`](../../shared/rubric.json) and used by the app, API and model service. Anchors: [rubric document](2026-12-23_four-zone-metric-rubric.md).
+  - **Abs:** leanness 30, bloating 20 (lower is better), definition 30, lower-ab tightness 20.
+  - **Biceps:** size 35, vascularity 25, separation 40.
+  - **Full body:** leanness 35, V-taper 25, muscularity 25, posture 15.
+  - **Face:** chubbiness 25 (lower), jawline 30, puffiness 15 (lower), energy 20, refreshed 10.
+- A composite exists only when every item of a zone is rated.
 
-## 5. Privacy, PWA & Android Readiness
+## 5. Photo data contract
 
-- **Today (built):** IndexedDB for photos, namespaced `localStorage` for metrics and profiles (`Arjun`, `Priya`, `Karthik` pre-seeded + custom profiles). The JSON export does **not** include photos yet.
-- **Target (P1.3–P1.4):** localhost FastAPI + SQLite, photos as files on disk, accounts with hashed passwords, export with images, hard delete. No cloud, no remote deploy, no offline sync in v1.
-- **PWA:** `manifest.json`, `icon.svg`, `sw.js`, React `ErrorBoundary`. Offline use does not work yet because `sw.js` does not cache the app bundles.
-- **Android Path:**
-  - **Primary (Capacitor):** `capacitor.config.ts` wraps `dist/` into `.apk` / `.aab` (native Camera for live Ghost Overlay, biometric vault lock, gentle local reminders, isolated storage).
-  - **Alternative (React Native / Expo):** Shared pure `packages/metrics` core if 100% native UI is built later.
-- **Future AI Vision (Local Ollama):** Decoupled FastAPI service (`apps/ml`) calling local Ollama Vision models (`moondream` → `llama3.2-vision` → larger local VLMs). Explicit opt-in only; zero third-party cloud uploads.
+| Field | Values as built |
+|---|---|
+| `zone` | `abs`, `biceps`, `full_body`, `face` |
+| `albumType` | `official`, `motivation_pump` |
+| `context` | `morning_fasted`, `post_workout_pump`, `other` |
+| `cameraType` | `rear_distance`, `front_close`, `imported` |
+| `lighting` | `daylight`, `indoor`, `dim` (earlier draft: `diffuse_natural`, `room_consistent`, `overhead_harsh`, `other`; **to be decided**) |
+| `tags` | the chip labels |
+| `scores` | your ratings, empty when unrated |
+| `scoreSource` | `human` or `ai_accepted` |
+| AI suggestion | stored separately: model, prompt version, status, scores, your scores at the time, latency |
 
----
+## 6. Privacy and security requirements
 
-## 6. Known Gaps (2026-12-23 review)
-- No authentication; the `pin` field is unused.
-- Recomposition compares only the first and latest entries.
-- The AI prompt does not name the rubric keys (except `energy`).
-- No edit for entries; several unlinked form labels.
-- Accepted AI suggestions are saved as if they were human scores.
-- Backups over 200 MB cannot be re-imported; full-size phone photos could reach that.
-- A slow AI reply can fill sliders after the zone changed or the photo was saved (fix in P1.4b).
+| Requirement | Status |
+|---|---|
+| Services bind to 127.0.0.1; no cloud upload | Done |
+| scrypt password hashes (stdlib, replacing the planned argon2id); `httpOnly`, `SameSite=Strict` cookie | Done |
+| Login rate limit | Done (per email, resets on restart). Registration is not limited |
+| Every query limited to the signed-in user | Done, tested with two users |
+| Origin and Host checks | Done |
+| JPEG/PNG/WebP only, size and pixel caps, metadata stripped, random file names | Done |
+| Database and photos outside Git and never web-served | Done |
+| Encryption at rest | Not built. Relies on your disk encryption |
+| Account data and photos never cached by the service worker | Built |
 
----
+## 7. Platform and quality
 
-## 7. Explicit Non-Goals (For Now)
-- Full regional calorie/food database (link/companion mindset instead of competing with MacroFactor/MyFitnessPal).
-- Complex rep-by-rep gym logging (Micro-Menu covers beginners; free-text notes cover lifters).
-- Medical diagnosis or MRI-equivalent visceral fat claims.
-- Public social feeds, leaderboards, ads, or guilt-tripping push notifications.
+| Requirement | Status |
+|---|---|
+| Responsive to 320px, 44px tap targets | Done (overflow tested) |
+| Full keyboard use | Partial: not walked through end to end |
+| Automated accessibility checks | Not built |
+| PWA works offline | Not built: app files are not cached |
+| Android app (Capacitor), biometric lock, gentle reminders | Not built. Needs a Java runtime and a decision on how a phone reaches the API |
+| ESLint and Prettier | Not built (needs a package download) |
+
+## 8. Non-goals
+- Calorie or food database; rep-by-rep gym log; medical or MRI-equivalent claims; social feeds, ads, guilt notifications.
+- Offline sync and remote deployment in this version.
+
+## 9. Open items
+1. Merge `all-phases` into `main`.
+2. Run a real vision model, then collect at least 30 rated photos per zone before reading any accuracy figure.
+3. Run the compose stack and the new CI.
+4. Critique and accessibility pass on the UI, and a test on a real camera.
+5. The "Not built" and "Partial" rows above.
+
+**Known limitations:** backups over 200 MB cannot be re-imported; browser data is only visible at the exact address it was saved on; if you accept AI scores and then edit them, they count as yours although you saw the suggestion.
