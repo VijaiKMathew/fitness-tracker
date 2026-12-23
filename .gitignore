@@ -12,6 +12,7 @@ test-results
 playwright-report
 __pycache__/
 *.pyc
+.archify/
 # Private app data: database and photos
 /data/
 apps/*/.venv
