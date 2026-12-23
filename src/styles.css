@@ -328,3 +328,141 @@ th {
   font-size: 0.82rem;
   margin-top: 8px;
 }
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--accent);
+}
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-top: 10px;
+}
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+.field input,
+.field select {
+  min-width: 0;
+  max-width: 100%;
+}
+.entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.entry-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.drawer {
+  margin: 0 0 0 auto;
+  height: 100%;
+  max-height: 100%;
+  width: min(460px, 100%);
+  max-width: 100%;
+  padding: 16px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.drawer::backdrop {
+  background: rgba(26, 26, 24, 0.4);
+}
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.drawer h3 {
+  margin: 20px 0 8px;
+}
+.compare-stage canvas,
+.camera-stage video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.guide-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.3% - 1px), rgba(255, 255, 255, 0.6) 33.3%, transparent calc(33.3% + 1px),
+      transparent calc(50% - 1px), rgba(255, 255, 255, 0.9) 50%, transparent calc(50% + 1px),
+      transparent calc(66.6% - 1px), rgba(255, 255, 255, 0.6) 66.6%, transparent calc(66.6% + 1px)),
+    linear-gradient(to bottom, transparent calc(33.3% - 1px), rgba(255, 255, 255, 0.6) 33.3%, transparent calc(33.3% + 1px),
+      transparent calc(66.6% - 1px), rgba(255, 255, 255, 0.6) 66.6%, transparent calc(66.6% + 1px));
+}
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 5rem;
+  color: #fff;
+  text-shadow: 0 0 12px #000;
+  pointer-events: none;
+}
+
+/* Thumb-zone bar on phones. */
+@media (max-width: 639px) {
+  .nav-tabs {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .nav-tabs .tab-btn {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 0.68rem;
+  }
+  .app-shell {
+    padding-bottom: 88px;
+  }
+}

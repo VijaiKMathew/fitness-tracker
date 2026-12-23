@@ -6,6 +6,7 @@ import {
   type PhotoEntry,
   type Profile,
 } from "./metrics";
+import { withDefaults, type Preferences } from "./habits";
 
 /** One limit for both directions, so anything exported without a warning imports. */
 export const MAX_BACKUP_BYTES = 200 * 1024 * 1024;
@@ -18,6 +19,7 @@ export interface ExportBundle {
   photoEntries: PhotoEntry[];
   images: Record<string, string>; // photo id -> data URL
   habits: Habits;
+  preferences?: Preferences;
 }
 
 export interface Backup {
@@ -27,6 +29,7 @@ export interface Backup {
   images: Record<string, string>;
   /** Undefined when the file predates habit tracking: keep the current ones. */
   habits?: Habits;
+  preferences?: Preferences;
 }
 
 export type Habits = Record<string, string[]>;
@@ -40,6 +43,7 @@ export function buildExportBundle(data: Backup): ExportBundle {
     photoEntries: data.photoEntries.map(({ imageDataUrl: _omit, ...rest }) => rest),
     images: data.images,
     habits: data.habits ?? {},
+    preferences: data.preferences,
   };
 }
 
@@ -93,8 +97,12 @@ function parseBody(v: unknown, i: number): BodyEntry {
     bicepLeftCm: optionalNumber(v, "bicepLeftCm", where),
     bicepRightCm: optionalNumber(v, "bicepRightCm", where),
     notes: optionalText(v.notes),
+    tags: parseTags(v.tags),
   };
 }
+
+const parseTags = (v: unknown) =>
+  Array.isArray(v) && v.every(isText) && v.length ? (v as string[]) : undefined;
 
 function parsePhoto(v: unknown, i: number): PhotoEntry {
   const where = `photo entry ${i + 1}`;
@@ -117,6 +125,9 @@ function parsePhoto(v: unknown, i: number): PhotoEntry {
     scores,
     compositeScore: computeCompositeScore(zone, scores),
     notes: optionalText(v.notes),
+    lighting: optionalText(v.lighting),
+    tags: parseTags(v.tags),
+    scoreSource: v.scoreSource === "ai_accepted" ? "ai_accepted" : undefined,
     ...parseCapture(v, where),
   };
 }
@@ -180,5 +191,6 @@ export function parseBackup(text: string): Backup {
     photoEntries: parseList(raw.photoEntries, "photo entries", parsePhoto),
     images,
     habits: parseHabits(raw.habits),
+    preferences: isObj(raw.preferences) ? withDefaults(raw.preferences) : undefined,
   };
 }

@@ -8,7 +8,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "api": "cd apps/api && uv run --python 3.12 --with-requirements requirements.txt uvicorn app.main:app --port 8000",
+    "ml": "cd apps/ml && uv run --python 3.12 --with-requirements requirements.txt uvicorn main:app --port 8001",
+    "test:api": "cd apps/api && uv run --python 3.12 --with-requirements requirements-dev.txt pytest -q",
+    "test:ml": "cd apps/ml && uv run --python 3.12 --with-requirements requirements.txt --with httpx --with pytest pytest -q",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",

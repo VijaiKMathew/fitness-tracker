@@ -1,3 +1,4 @@
+import { withDefaults, type Preferences } from "../core/habits";
 import type { BodyEntry, PhotoEntry, Profile } from "../core/metrics";
 import { SEED_USERS, type LocalUser } from "./seed";
 
@@ -24,6 +25,35 @@ export function loadHabits(uid: string): Record<string, string[]> {
 
 export function saveHabits(uid: string, habits: Record<string, string[]>): void {
   localStorage.setItem(habitsKey(uid), JSON.stringify(habits));
+}
+
+const prefsKey = (uid: string) => `physiquelog_${uid}_prefs_v1`;
+
+export function loadPreferences(uid: string): Preferences {
+  try {
+    return withDefaults(JSON.parse(localStorage.getItem(prefsKey(uid)) ?? "null"));
+  } catch {
+    return withDefaults(null);
+  }
+}
+
+export function savePreferences(uid: string, preferences: Preferences): void {
+  localStorage.setItem(prefsKey(uid), JSON.stringify(preferences));
+}
+
+/** Profiles the user made in this browser; demo profiles are never imported. */
+export function listOwnProfiles(): LocalUser[] {
+  const demo = new Set(SEED_USERS.map((s) => s.user.id));
+  return localStorage.getItem(USERS_KEY) ? loadUsers().filter((u) => !demo.has(u.id)) : [];
+}
+
+/** Removes one profile's records and any images no other profile uses. */
+export async function removeLocalProfile(uid: string): Promise<void> {
+  const shared = photoIdsUsedByOthers(uid);
+  await deleteImages(loadPhotoMeta(uid).map((p) => p.id).filter((id) => !shared.has(id)));
+  for (const key of [profileKey(uid), bodyKey(uid), photoMetaKey(uid), habitsKey(uid), prefsKey(uid)])
+    localStorage.removeItem(key);
+  saveUsers(loadUsers().filter((u) => u.id !== uid));
 }
 
 function openImageDB(): Promise<IDBDatabase> {
@@ -218,15 +248,17 @@ export function replaceUserData(
   profile: Profile,
   bodyEntries: BodyEntry[],
   photoEntries: PhotoEntry[],
-  habits?: Record<string, string[]>
+  habits?: Record<string, string[]>,
+  preferences?: Preferences
 ): void {
-  const keys = [profileKey(uid), bodyKey(uid), photoMetaKey(uid), habitsKey(uid)];
+  const keys = [profileKey(uid), bodyKey(uid), photoMetaKey(uid), habitsKey(uid), prefsKey(uid)];
   const previous = keys.map((k) => localStorage.getItem(k));
   try {
     saveProfile(uid, profile);
     saveBodyEntries(uid, bodyEntries);
     savePhotoMeta(uid, photoEntries);
     if (habits) saveHabits(uid, habits);
+    if (preferences) savePreferences(uid, preferences);
   } catch (error) {
     keys.forEach((k) => localStorage.removeItem(k));
     previous.forEach((value, i) => {

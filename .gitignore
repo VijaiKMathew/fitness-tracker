@@ -12,3 +12,8 @@ test-results
 playwright-report
 __pycache__/
 *.pyc
+# Private app data: database and photos
+/data/
+apps/*/.venv
+__pycache__/
+.pytest_cache/

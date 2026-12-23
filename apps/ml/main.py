@@ -1,108 +1,88 @@
-"""Decoupled FastAPI + Local Ollama Vision Service (Phase 3/4 MLOps).
+"""Local Ollama Vision service. Returns a full set of 0-10 suggestions or nothing.
 
-Suggests 0-10 rubric scores for Abs, Biceps, Full Body, or Face without
-overwriting human ground-truth scores.
+Only apps/api calls this; the browser never does.
 """
 
 import json
 import os
 import re
 import urllib.request
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "moondream")
-CORS_ORIGINS = [
-    o.strip()
-    for o in os.getenv(
-        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(",")
-    if o.strip()
-]
+PROMPT_VERSION = "rubric-v1"
+RUBRIC_PATH = Path(os.getenv("RUBRIC_PATH", Path(__file__).resolve().parents[2] / "shared" / "rubric.json"))
+RUBRIC = json.loads(RUBRIC_PATH.read_text())
 
-app = FastAPI(title="PhysiqueLog Vision Service", version="0.2.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="PhysiqueLog Vision Service", version="1.0.0")
 
 Zone = Literal["abs", "biceps", "full_body", "face"]
 
 
 class AnalyzeRequest(BaseModel):
     zone: Zone
-    image_base64: str = Field(..., min_length=16, max_length=14_000_000)
+    image_base64: str = Field(..., min_length=16, max_length=21_000_000)
 
 
-def parse_clamped_scores(raw_text: str) -> dict[str, float]:
-    """Extract JSON object from model output and clamp numeric scores to [0, 10]."""
+def build_prompt(zone: str) -> str:
+    lines = [
+        f"- {f['key']}: {f['label']}. {f['hint']}." + (" Lower is better." if f.get("invert") else "")
+        for f in RUBRIC[zone]["fields"]
+    ]
+    keys = ", ".join(f'"{f["key"]}"' for f in RUBRIC[zone]["fields"])
+    return (
+        f"You rate a fitness progress photo of the {RUBRIC[zone]['label']} zone.\n"
+        "Score each item from 0 to 10:\n" + "\n".join(lines) + "\n"
+        f"Reply with one JSON object with exactly these keys: {keys}. "
+        "Values are numbers. Never diagnose medical conditions."
+    )
+
+
+def parse_scores(zone: str, raw_text: str) -> dict[str, float] | None:
+    """All rubric keys as numbers from 0 to 10, or None. Unknown keys reject the reply."""
     match = re.search(r"\{[\s\S]*\}", raw_text)
-    if not match:
-        return {}
     try:
-        parsed = json.loads(match.group(0))
+        parsed = json.loads(match.group(0)) if match else None
     except json.JSONDecodeError:
-        return {}
-    if not isinstance(parsed, dict):
-        return {}
-    cleaned: dict[str, float] = {}
-    for k, v in parsed.items():
-        if isinstance(v, (int, float)) and not isinstance(v, bool):
-            cleaned[str(k)] = round(max(0.0, min(10.0, float(v))), 1)
-    return cleaned
+        return None
+    expected = {f["key"] for f in RUBRIC[zone]["fields"]}
+    if not isinstance(parsed, dict) or set(parsed) != expected:
+        return None
+    if not all(
+        isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 10 for v in parsed.values()
+    ):
+        return None
+    return {k: round(float(v), 1) for k, v in parsed.items()}
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model": OLLAMA_MODEL, "ollama_url": OLLAMA_URL}
+    return {"status": "ok", "model": OLLAMA_MODEL, "prompt_version": PROMPT_VERSION}
 
 
 @app.post("/analyze")
 def analyze(req: AnalyzeRequest):
-    extra = (
-        " Include an 'energy' score (0-3 = drowsy/tired, 4-6.5 = active/steady, 7-10 = energetic/alert)."
-        if req.zone == "face"
-        else ""
-    )
-    prompt = (
-        f"You are a fitness progress evaluator. Rate this '{req.zone}' photo "
-        "on a 0-10 scale for each relevant rubric metric and return ONLY valid JSON "
-        f"with numeric keys.{extra} Never diagnose medical conditions."
-    )
     payload = json.dumps(
         {
             "model": OLLAMA_MODEL,
-            "prompt": prompt,
+            "prompt": build_prompt(req.zone),
             "images": [req.image_base64.split(",")[-1]],
+            "format": "json",
             "stream": False,
         }
-    ).encode("utf-8")
-
+    ).encode()
     try:
-        request = urllib.request.Request(
-            OLLAMA_URL,
-            data=payload,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(request, timeout=60) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        raw_text = data.get("response", "")
-        return {
-            "zone": req.zone,
-            "model": OLLAMA_MODEL,
-            "parsed_scores": parse_clamped_scores(raw_text),
-            "raw_response": raw_text,
-            "note": "Human-in-the-loop suggestion only; review before saving.",
-        }
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Local Ollama vision service unavailable or returned an error.",
-        ) from exc
+        request = urllib.request.Request(OLLAMA_URL, data=payload, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=80) as resp:
+            raw_text = json.loads(resp.read()).get("response", "")
+    except (OSError, ValueError) as exc:
+        raise HTTPException(502, "Local Ollama vision service unavailable.") from exc
+    scores = parse_scores(req.zone, raw_text)
+    if scores is None:
+        raise HTTPException(422, "The model did not return every rubric score.")
+    return {"zone": req.zone, "model": OLLAMA_MODEL, "prompt_version": PROMPT_VERSION, "scores": scores}

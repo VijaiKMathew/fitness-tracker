@@ -10,3 +10,5 @@ data
 apps/ml/.venv
 **/__pycache__
 physiquelog-backup-*.json
+apps/api/.venv
+.pytest_cache

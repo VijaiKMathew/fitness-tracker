@@ -1,4 +1,4 @@
-const CACHE_NAME = "physiquelog-v2";
+const CACHE_NAME = "physiquelog-v3";
 const ASSETS = ["/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -19,6 +19,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  // Account data and photos are never cached.
+  if (new URL(event.request.url).pathname.startsWith("/api/")) return;
   const isNav = event.request.mode === "navigate" || event.request.url.endsWith("/index.html");
   if (isNav) {
     // Network-first for HTML so new deploys never serve stale chunk references

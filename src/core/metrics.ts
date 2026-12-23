@@ -1,3 +1,5 @@
+import rubric from "../../shared/rubric.json";
+
 export type ZoneId = "abs" | "biceps" | "full_body" | "face";
 export type PhotoContext = "morning_fasted" | "post_workout_pump" | "other";
 export type AlbumType = "official" | "motivation_pump";
@@ -25,6 +27,7 @@ export interface BodyEntry {
   bicepLeftCm?: number;
   bicepRightCm?: number;
   notes?: string;
+  tags?: string[];
 }
 
 export interface ZoneField {
@@ -42,6 +45,10 @@ export interface PhotoEntry {
   context: PhotoContext;
   albumType?: AlbumType;
   cameraType?: CameraType;
+  lighting?: string;
+  tags?: string[];
+  /** "ai_accepted" scores are never used as ground truth. */
+  scoreSource?: "human" | "ai_accepted";
   scores: Record<string, number>; // 0..10 per sub-metric
   compositeScore: number | null; // 0..100, null until every sub-metric is rated
   notes?: string;
@@ -54,51 +61,11 @@ export interface Milestone {
   reached: boolean;
 }
 
-export const ZONE_META: Record<
+/** Single source of truth, shared with apps/api and apps/ml. */
+export const ZONE_META = rubric as Record<
   ZoneId,
   { label: string; subtitle: string; fields: ZoneField[] }
-> = {
-  abs: {
-    label: "Abs",
-    subtitle: "Midsection & visceral-fat proxy",
-    fields: [
-      { key: "leanness", label: "Subcutaneous Leanness", weight: 0.3, hint: "0 = heavy layer, 10 = very lean" },
-      { key: "bloating", label: "Bloating / Distension", weight: 0.2, invert: true, hint: "0 = flat waist, 10 = bloated" },
-      { key: "definition", label: "Six-Pack Definition", weight: 0.3, hint: "0 = none, 5 = upper 4, 10 = crisp 6" },
-      { key: "tightness", label: "Lower-Ab Tightness", weight: 0.2, hint: "0 = soft sides, 10 = tight V-line" },
-    ],
-  },
-  biceps: {
-    label: "Biceps",
-    subtitle: "Peak, vascularity & separation",
-    fields: [
-      { key: "size", label: "Apparent Peak / Size", weight: 0.35, hint: "Pair with L/R tape cm" },
-      { key: "vascularity", label: "Vascularity / Veins", weight: 0.25, hint: "0 = none, 10 = pronounced" },
-      { key: "separation", label: "Muscle Separation", weight: 0.4, hint: "0 = smooth, 10 = sharp tie-in" },
-    ],
-  },
-  full_body: {
-    label: "Full Body",
-    subtitle: "Overall composition & symmetry",
-    fields: [
-      { key: "leanness", label: "Overall Leanness", weight: 0.35, hint: "Visual complement to BF%" },
-      { key: "taper", label: "V-Taper / Proportions", weight: 0.25, hint: "Shoulder-to-waist ratio" },
-      { key: "muscularity", label: "Muscularity / Tone", weight: 0.25, hint: "Overall density & presence" },
-      { key: "posture", label: "Posture & Symmetry", weight: 0.15, hint: "Level shoulders, neutral spine" },
-    ],
-  },
-  face: {
-    label: "Face",
-    subtitle: "Chubbiness, jawline & energy",
-    fields: [
-      { key: "chubbiness", label: "Facial Chubbiness", weight: 0.25, invert: true, hint: "0 = lean cheeks, 10 = full" },
-      { key: "jawline", label: "Jawline Definition", weight: 0.3, hint: "0 = soft, 10 = crisp" },
-      { key: "puffiness", label: "Puffiness / Water", weight: 0.15, invert: true, hint: "0 = fresh, 10 = puffy" },
-      { key: "energy", label: "Energy / Alertness", weight: 0.2, hint: "0–3 = drowsy, 4–6.5 = active, 7–10 = energetic" },
-      { key: "refreshed", label: "Overall Refreshed Look", weight: 0.1, hint: "Rested, lean appearance" },
-    ],
-  },
-};
+>;
 
 export const CONTEXT_LABELS: Record<PhotoContext, string> = {
   morning_fasted: "Morning Fasted",

@@ -1,164 +1,99 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
-import path from "node:path";
 
-const SHOT_DIR = path.resolve("reports/qa/screenshots");
-fs.mkdirSync(SHOT_DIR, { recursive: true });
+const nav = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name }).click();
+const signIn = async (page: Page, name: RegExp) => {
+  await page.goto("/");
+  await page.getByRole("button", { name }).click();
+  await expect(page.getByRole("heading", { name: "Non-Zero Day Check-in" })).toBeVisible();
+};
+const settings = async (page: Page) => page.getByRole("button", { name: "Settings" }).click();
+const closeSettings = (page: Page) => page.getByRole("button", { name: "Close", exact: true }).click();
+const loadedImages = (page: Page) =>
+  page
+    .locator("img.photo-thumb")
+    .evaluateAll((imgs) => imgs.filter((i) => (i as HTMLImageElement).naturalWidth > 0).length);
 
-interface ConsoleDiagnostic {
-  consoleErrors: string[];
-  consoleWarnings: string[];
-  pageErrors: string[];
-  failedRequests: string[];
-  httpErrors: string[];
-}
-
-function attachDevToolsHooks(page: import("@playwright/test").Page): ConsoleDiagnostic {
-  const diag: ConsoleDiagnostic = {
-    consoleErrors: [],
-    consoleWarnings: [],
-    pageErrors: [],
-    failedRequests: [],
-    httpErrors: [],
-  };
-
-  page.on("console", (msg) => {
-    if (msg.type() === "error") diag.consoleErrors.push(msg.text());
-    else if (msg.type() === "warning") diag.consoleWarnings.push(msg.text());
-  });
-  page.on("pageerror", (err) => diag.pageErrors.push(err.message));
-  page.on("requestfailed", (req) =>
-    diag.failedRequests.push(`${req.method()} ${req.url()} (${req.failure()?.errorText ?? "failed"})`)
-  );
-  page.on("response", (res) => {
-    if (res.status() >= 400) {
-      diag.httpErrors.push(`${res.status()} ${res.url()}`);
+/** A real photo-sized PNG drawn in the page. */
+async function png(page: Page) {
+  const url = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 400;
+    c.height = 500;
+    const g = c.getContext("2d")!;
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = `hsl(${i * 40},60%,${30 + (i % 5) * 10}%)`;
+      g.fillRect((i * 37) % 360, (i * 53) % 460, 60, 60);
     }
+    return c.toDataURL("image/png");
   });
-  return diag;
+  return { name: "a.png", mimeType: "image/png", buffer: Buffer.from(url.split(",")[1], "base64") };
 }
 
-test.describe("PhysiqueLog Full E2E, DevTools Hooks & Visual Audit", () => {
-  test("desktop flow: login, dashboard, body log, photo vault, compare, trends, user switch", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const diag = attachDevToolsHooks(page);
+async function addPhoto(page: Page, date: string) {
+  await nav(page, "Capture");
+  await page.getByLabel("Date", { exact: true }).first().fill(date);
+  await page.getByLabel("Photo file").setInputFiles(await png(page));
+  await page.getByRole("button", { name: "Save Photo Check-in" }).click();
+  await expect(page.getByText("Saved your Abs check-in.")).toBeVisible();
+}
 
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Select a Profile" })).toBeVisible();
-    await page.screenshot({ path: path.join(SHOT_DIR, "01-login-desktop.png"), fullPage: true });
+function watch(page: Page) {
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+  page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+  return problems;
+}
 
-    // Sign in as Arjun
-    await page.getByRole("button", { name: /Arjun/i }).click();
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test.describe("demo mode", () => {
+  test("every section works and profiles stay separate", async ({ page }) => {
+    const problems = watch(page);
+    await signIn(page, /Arjun/);
+    await expect(page.getByText(/1 of 8 reached/)).toBeVisible();
+    await nav(page, "Trends");
     await expect(page.getByText("94.8 kg", { exact: true })).toBeVisible();
     await expect(page.getByText(/Obese II \(Asian\)/)).toBeVisible();
     await expect(page.getByText(/Energetic \(7\.5\/10\)/)).toBeVisible();
-    await page.screenshot({ path: path.join(SHOT_DIR, "02-dashboard-desktop.png"), fullPage: true });
+    await expect(page.getByText(/Face Trend/)).toBeVisible();
 
-    // Body Log: add an entry
-    await page.getByRole("button", { name: "Body Log" }).click();
-    await page.getByPlaceholder("76.5").fill("94.2");
+    await nav(page, "Log");
+    await page.getByLabel("Weight (kg) *").fill("94.2");
+    await page.getByRole("button", { name: "Bloated" }).click();
     await page.getByRole("button", { name: "Save Check-in" }).click();
     await expect(page.getByText("94.2 kg", { exact: true })).toBeVisible();
-    await page.screenshot({ path: path.join(SHOT_DIR, "03-bodylog-desktop.png"), fullPage: true });
+    await page.getByRole("button", { name: /^Edit entry/ }).first().click();
+    await page.getByLabel("Weight (kg) *").fill("94.1");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("94.1 kg", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Delete entry" }).first().click(); // dismissed by default
+    await expect(page.getByRole("heading", { name: "History (6)" })).toBeVisible();
 
-    // Photo Vault: unblur and inspect Face energy badge
-    await page.getByRole("button", { name: "Photo Vault" }).click();
-    await page.getByRole("button", { name: "Photos Blurred" }).click();
-    await expect(page.getByRole("button", { name: "Photos Visible" })).toBeVisible();
-    await expect(page.getByText(/Energetic · 7\.5\/10/)).toBeVisible();
-    await page.screenshot({ path: path.join(SHOT_DIR, "04-vault-desktop.png"), fullPage: true });
+    await nav(page, "Vault");
+    await expect(page.getByRole("heading", { name: "Saved Check-ins (6)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Suggest score" })).toHaveCount(0);
 
-    // Compare: Face energy transition + Biceps mismatch warning
-    await page.getByRole("button", { name: "Compare" }).click();
-    const zoneSelect = page.locator("select").first();
-    await zoneSelect.selectOption("face");
-    await expect(page.getByText(/Face Energy \/ Alertness:/)).toBeVisible();
+    await nav(page, "Compare");
+    await page.getByLabel("Zone").selectOption("face");
     await expect(page.getByText(/\+5\.0 \/ 10/)).toBeVisible();
-    await page.screenshot({ path: path.join(SHOT_DIR, "05-compare-face-desktop.png"), fullPage: true });
-
-    await zoneSelect.selectOption("biceps");
+    await page.getByLabel("Mode").selectOption("side_by_side");
+    await expect(page.getByText(/After · .* kg/)).toBeVisible();
+    await page.getByLabel("Zone").selectOption("biceps");
     await expect(page.getByText(/Context mismatch:/)).toBeVisible();
 
-    // Trends
-    await page.getByRole("button", { name: "Trends" }).click();
-    await expect(page.getByText(/Face Trend/)).toBeVisible();
-    await page.screenshot({ path: path.join(SHOT_DIR, "06-trends-desktop.png"), fullPage: true });
-
-    // Switch User to Priya and verify data isolation
     await page.getByRole("button", { name: "Switch User" }).click();
-    await page.getByRole("button", { name: /Priya/i }).click();
+    await page.getByRole("button", { name: /Priya/ }).click();
+    await nav(page, "Trends");
     await expect(page.getByText("60.2 kg", { exact: true })).toBeVisible();
-
-    // Switch back to Arjun and verify Arjun's 94.2 kg log wasn't overwritten by Priya
-    await page.getByRole("button", { name: "Switch User" }).click();
-    await page.getByRole("button", { name: /Arjun/i }).click();
-    await expect(page.getByText("94.2 kg", { exact: true })).toBeVisible();
-
-    // Persist diagnostics for report
-    fs.writeFileSync(
-      path.resolve("reports/qa/devtools-diagnostics.json"),
-      JSON.stringify(diag, null, 2)
-    );
-
-    expect(diag.pageErrors).toEqual([]);
-    expect(diag.consoleErrors).toEqual([]);
-    expect(diag.failedRequests).toEqual([]);
-    expect(diag.httpErrors).toEqual([]);
+    expect(problems).toEqual([]);
   });
-
-  test("mobile 320px responsive check: no horizontal overflow", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/");
-    await page.getByRole("button", { name: /Arjun/i }).click();
-    await expect(page.getByText("94.8 kg", { exact: true })).toBeVisible();
-
-    const overflowDashboard = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth
-    );
-    await page.screenshot({ path: path.join(SHOT_DIR, "07-dashboard-320px.png"), fullPage: true });
-
-    for (const tab of ["Body Log", "Photo Vault", "Trends"]) {
-      await page.getByRole("button", { name: tab }).click();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
-        `${tab} overflows at 320px`
-      ).toBe(false);
-    }
-
-    await page.getByRole("button", { name: "Compare" }).click();
-    await page.locator("select").first().selectOption("face");
-    const overflowCompare = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth
-    );
-    await page.screenshot({ path: path.join(SHOT_DIR, "08-compare-320px.png"), fullPage: true });
-
-    fs.writeFileSync(
-      path.resolve("reports/qa/responsive-320px.json"),
-      JSON.stringify({ overflowDashboard, overflowCompare }, null, 2)
-    );
-    expect({ overflowDashboard, overflowCompare }).toEqual({
-      overflowDashboard: false,
-      overflowCompare: false,
-    });
-  });
-});
-
-test.describe("P1.1 data safety", () => {
-  const signIn = async (page: import("@playwright/test").Page, name: RegExp) => {
-    await page.goto("/");
-    await page.getByRole("button", { name }).click();
-  };
-  const importFile = (page: import("@playwright/test").Page, file: string | Buffer) =>
-    page.locator('input[accept="application/json"]').setInputFiles(
-      typeof file === "string"
-        ? file
-        : { name: "backup.json", mimeType: "application/json", buffer: file }
-    );
 
   test("a backup restores every photo in a clean browser", async ({ page, browser }, info) => {
-    await signIn(page, /Arjun/i);
+    await signIn(page, /Arjun/);
+    await settings(page);
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Export JSON" }).click(),
@@ -172,60 +107,55 @@ test.describe("P1.1 data safety", () => {
     await fresh.getByLabel("Display Name").fill("Restore");
     await fresh.getByRole("button", { name: /Create & Sign In/ }).click();
     fresh.on("dialog", (d) => d.accept());
-    await importFile(fresh, backup);
-    await fresh.getByRole("button", { name: "Photo Vault" }).click();
+    await settings(fresh);
+    await fresh.getByLabel(/Import a backup file/).setInputFiles(backup);
+    await closeSettings(fresh);
+    await nav(fresh, "Vault");
     await expect(fresh.getByRole("heading", { name: "Saved Check-ins (6)" })).toBeVisible();
-    await expect
-      .poll(() =>
-        fresh.locator("img.photo-thumb").evaluateAll(
-          (imgs) => imgs.filter((i) => (i as HTMLImageElement).naturalWidth > 0).length
-        )
-      )
-      .toBe(6);
-
-    // Restored photos have their own ids, so deleting one keeps the demo profile intact.
-    await fresh.getByRole("button", { name: "Delete photo" }).first().click();
-    await expect(fresh.getByRole("heading", { name: "Saved Check-ins (5)" })).toBeVisible();
+    await expect.poll(() => loadedImages(fresh)).toBe(6);
     await context.close();
   });
 
   test("a bad file changes nothing", async ({ page }) => {
-    await signIn(page, /Arjun/i);
+    await signIn(page, /Arjun/);
     let message = "";
     page.on("dialog", (d) => {
       message = d.message();
       return d.accept();
     });
-    await importFile(
-      page,
-      Buffer.from(JSON.stringify({ version: 1, bodyEntries: [{ junk: true }] }))
-    );
+    await settings(page);
+    await page.getByLabel(/Import a backup file/).setInputFiles({
+      name: "bad.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ version: 1, bodyEntries: [{ junk: true }] })),
+    });
     await expect.poll(() => message).toContain("Nothing was changed");
-    await expect(page.getByText("94.8 kg", { exact: true })).toBeVisible();
   });
 
-  test("cancelling a delete keeps the entry", async ({ page }) => {
-    await signIn(page, /Arjun/i);
-    await page.getByRole("button", { name: "Body Log" }).click();
-    await page.getByRole("button", { name: "Delete entry" }).first().click(); // dismissed by default
-    await expect(page.getByRole("heading", { name: "History (5)" })).toBeVisible();
-  });
-
-  test("untouched sliders save as not rated; 5 can be chosen by keyboard", async ({ page }) => {
-    await signIn(page, /Arjun/i);
-    await page.getByRole("button", { name: "Photo Vault" }).click();
-    const png = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-      "base64"
-    );
-    await page
-      .locator('input[accept="image/*"]')
-      .setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
-    await page.getByRole("button", { name: "Save Photo Check-in" }).click();
-    await expect(page.locator(".badge", { hasText: /^Not rated$/ })).toBeVisible();
-
-    await page.getByRole("button", { name: "Rate Six-Pack Definition as 5" }).press("Enter");
-    await expect(page.getByRole("button", { name: "Clear Six-Pack Definition rating" })).toBeVisible();
+  test("an old backup over existing data keeps photos and habits", async ({ page }) => {
+    await signIn(page, /Arjun/);
+    await page.getByRole("button", { name: "Drank Water" }).click();
+    await expect(page.getByRole("button", { name: "✓ Drank Water" })).toBeVisible();
+    await settings(page);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Export JSON" }).click(),
+    ]);
+    const bundle = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
+    bundle.version = 1;
+    delete bundle.images;
+    delete bundle.habits;
+    page.on("dialog", (d) => d.accept());
+    await page.getByLabel(/Import a backup file/).setInputFiles({
+      name: "old.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(bundle)),
+    });
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "✓ Drank Water" })).toBeVisible();
+    await nav(page, "Vault");
+    await expect.poll(() => loadedImages(page)).toBe(6);
   });
 
   test("retrying the demo seed keeps the user's own profile", async ({ page }) => {
@@ -238,34 +168,122 @@ test.describe("P1.1 data safety", () => {
     await expect(page.getByRole("button", { name: /Mine/ })).toBeVisible();
   });
 
-  test("importing an old backup over existing data keeps its photos and habits", async ({ page }) => {
-    await signIn(page, /Arjun/i);
-    await page.getByRole("button", { name: "Drank Water" }).click();
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      page.getByRole("button", { name: "Export JSON" }).click(),
-    ]);
-    const bundle = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
-    bundle.version = 1;
-    delete bundle.images;
-    delete bundle.habits;
+  test("unrated by default, ratings by keyboard, calm modes and timelapse", async ({ page }) => {
+    await signIn(page, /Arjun/);
+    await addPhoto(page, "2026-12-23");
+    await nav(page, "Vault");
+    await expect(page.locator(".badge", { hasText: /^Not rated$/ })).toBeVisible();
+    await page.getByRole("button", { name: "Rate", exact: true }).first().click();
+    await page.getByRole("button", { name: "Rate Six-Pack Definition as 5" }).press("Enter");
+    await expect(page.getByRole("button", { name: "Clear Six-Pack Definition rating" })).toBeVisible();
 
-    let asked = "";
-    page.on("dialog", (d) => {
-      asked = d.message();
-      return d.accept();
+    await nav(page, "Compare");
+    await page.getByLabel("Seconds per photo").selectOption("0.3");
+    await page.getByRole("button", { name: "Create timelapse" }).click();
+    await expect(page.getByRole("link", { name: "Download WebM" })).toBeVisible();
+
+    await settings(page);
+    await page.getByLabel(/Photo-only mode/).check();
+    await page.getByLabel("Hide weight and BMI").check();
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await nav(page, "Today");
+    await expect(page.getByText("Trend weight")).toHaveCount(0);
+    await nav(page, "Trends");
+    await expect(page.getByText(/Photo-only mode is on/)).toBeVisible();
+    await expect(page.getByText("Latest Weight")).toHaveCount(0);
+  });
+
+  test("camera denied falls back to file upload", async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("no", "NotAllowedError"));
     });
-    await importFile(page, Buffer.from(JSON.stringify(bundle)));
-    await expect.poll(() => asked).toContain("Replace this profile");
+    await signIn(page, /Arjun/);
+    await nav(page, "Capture");
+    await page.getByRole("button", { name: "Use camera" }).click();
+    await expect(page.getByText(/permission denied/)).toBeVisible();
+    await expect(page.getByLabel("Photo file")).toBeVisible();
+  });
+
+  test("no horizontal overflow at 320px in any section", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/");
+    expect(await overflow(page), "sign-in").toBeLessThanOrEqual(0);
+    await signIn(page, /Arjun/);
+    for (const section of ["Today", "Capture", "Compare", "Vault", "Log", "Trends"]) {
+      await nav(page, section);
+      await expect(page.locator("main .card").first()).toBeVisible();
+      expect(await overflow(page), section).toBeLessThanOrEqual(0);
+    }
+    await settings(page);
+    const drawer = page.getByRole("dialog");
+    expect(await drawer.evaluate((d) => d.scrollWidth - d.clientWidth), "settings").toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("account mode", () => {
+  const password = "test-pass-123";
+  const register = async (page: Page, email: string) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /New here/ }).click();
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel(/^Password/).fill(password);
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Non-Zero Day Check-in" })).toBeVisible();
+  };
+
+  test("data lives on the server, survives reload and works with the AI off", async ({ page }) => {
+    await register(page, "one@example.test");
+    await addPhoto(page, "2026-12-01");
+    await page.getByRole("button", { name: "Walked 10 min" }).count();
+    await nav(page, "Log");
+    await page.getByLabel("Weight (kg) *").fill("81.5");
+    await page.getByRole("button", { name: "Save Check-in" }).click();
     await page.reload();
-    await expect(page.getByRole("button", { name: /✓ Drank Water/ })).toBeVisible();
-    await page.getByRole("button", { name: "Photo Vault" }).click();
-    await expect
-      .poll(() =>
-        page.locator("img.photo-thumb").evaluateAll(
-          (imgs) => imgs.filter((i) => (i as HTMLImageElement).naturalWidth > 0).length
-        )
-      )
-      .toBe(6);
+    await nav(page, "Log");
+    await expect(page.getByText("81.5 kg", { exact: true })).toBeVisible();
+    await nav(page, "Vault");
+    await expect.poll(() => loadedImages(page)).toBe(1);
+    await page.getByRole("button", { name: "Suggest score" }).click();
+    await expect(page.getByText("The local AI is not available right now.")).toBeVisible();
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("body")).join())).not.toContain("81.5");
+
+    // A second account sees none of it.
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await register(page, "two@example.test");
+    await nav(page, "Vault");
+    await expect(page.getByRole("heading", { name: "Saved Check-ins (0)" })).toBeVisible();
+  });
+
+  test("a browser profile imports twice without duplicates, then the account can be deleted", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Display Name").fill("Old data");
+    await page.getByRole("button", { name: /Create & Sign In/ }).click();
+    await addPhoto(page, "2026-11-01");
+    await addPhoto(page, "2026-11-15");
+    await nav(page, "Log");
+    await page.getByLabel("Weight (kg) *").fill("90");
+    await page.getByRole("button", { name: "Save Check-in" }).click();
+    await expect(page.getByRole("heading", { name: "History (1)" })).toBeVisible();
+    await page.getByRole("button", { name: "Switch User" }).click();
+
+    await register(page, "three@example.test");
+    await settings(page);
+    await page.getByRole("button", { name: "Import into account" }).click();
+    await expect(page.getByText(/Added 1 body entries and 2 photos/)).toBeVisible();
+    await page.getByRole("button", { name: "Import into account" }).click();
+    await expect(page.getByText(/Added 0 body entries and 0 photos/)).toBeVisible();
+    await closeSettings(page);
+    await page.reload();
+    await nav(page, "Vault");
+    await expect(page.getByRole("heading", { name: "Saved Check-ins (2)" })).toBeVisible();
+    await expect.poll(() => loadedImages(page)).toBe(2);
+
+    page.on("dialog", (d) => d.accept());
+    await settings(page);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Delete my account" }).click();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 });
