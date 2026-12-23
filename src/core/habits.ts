@@ -27,6 +27,7 @@ export interface Preferences {
   photoOnlyMode: boolean;
   hideBmiWeight: boolean;
   streaksEnabled: boolean;
+  discreetMode: boolean;
   checkInCadenceDays: number;
   rewardLabel?: string;
 }
@@ -35,6 +36,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   photoOnlyMode: false,
   hideBmiWeight: false,
   streaksEnabled: false,
+  discreetMode: false,
   checkInCadenceDays: 14,
 };
 
@@ -45,6 +47,7 @@ export function withDefaults(raw: Record<string, unknown> | Partial<Preferences>
     photoOnlyMode: r.photoOnlyMode === true,
     hideBmiWeight: r.hideBmiWeight === true,
     streaksEnabled: r.streaksEnabled === true,
+    discreetMode: r.discreetMode === true,
     checkInCadenceDays: Number.isFinite(days) && days >= 1 ? Math.round(days) : 14,
     rewardLabel: typeof r.rewardLabel === "string" && r.rewardLabel ? r.rewardLabel : undefined,
   };

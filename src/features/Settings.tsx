@@ -36,7 +36,7 @@ function ProfileForm({ store, data, actions }: ViewProps) {
       <input id={id} type={type} step="any" min={0} value={value ?? ""} onChange={(e) => { setStatus(""); onChange(e.target.value); }} />
     </div>
   );
-  const toggle = (key: "photoOnlyMode" | "hideBmiWeight" | "streaksEnabled", label: string) => (
+  const toggle = (key: "photoOnlyMode" | "hideBmiWeight" | "streaksEnabled" | "discreetMode", label: string) => (
     <label className="check">
       <input type="checkbox" checked={prefs[key]} onChange={(e) => { setStatus(""); setPrefs({ ...prefs, [key]: e.target.checked }); }} />
       {label}
@@ -71,6 +71,7 @@ function ProfileForm({ store, data, actions }: ViewProps) {
       {toggle("photoOnlyMode", "Photo-only mode: hide photo scores")}
       {toggle("hideBmiWeight", "Hide weight and BMI")}
       {toggle("streaksEnabled", "Show a streak (off by default)")}
+      {toggle("discreetMode", "Discreet mode: neutral title and label")}
       <button type="submit" className="btn btn-primary">Save settings</button>
       <span role="status" className="kpi-sub"> {status}</span>
     </form>

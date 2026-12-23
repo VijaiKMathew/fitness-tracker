@@ -41,13 +41,21 @@ function Workspace({ store, onSignOut }: { store: Store; onSignOut: () => void }
   const View = SECTIONS.find(([id]) => id === section)![3];
   const props: ViewProps | null = data && { store, data, images, actions, blur, go: setSection };
 
+  const discreet = data?.preferences.discreetMode === true;
+
+  useEffect(() => {
+    document.title = discreet
+      ? "Daily Notes"
+      : "PhysiqueLog — Local-First Fitness & 4-Zone Progress Tracker";
+  }, [discreet]);
+
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
           <Activity size={24} color="#1f5f4a" />
           <div>
-            <h1>PhysiqueLog</h1>
+            <h1>{discreet ? "Daily Notes" : "PhysiqueLog"}</h1>
             <div className="brand-sub">{store.userName}</div>
           </div>
         </div>
