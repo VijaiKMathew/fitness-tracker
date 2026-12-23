@@ -2,9 +2,9 @@
 
 **Version:** 1.0.0  
 **Date:** 2026-12-23  
-**Status:** Phases P1 to P1.1 are on `main`. P1.2 to P2 (partial) and the P4 harness are built on branch `all-phases`, **not merged or pushed**. Phase detail, branch locations and test results: [architecture and phased plan](../engineering/2026-12-23_architecture-and-production-plan.md).
+**Status:** Phases P1 to P2 (partial) and the P4 harness are merged into `main`, **not yet pushed**. Phase detail, branch locations and test results: [architecture and phased plan](../engineering/2026-12-23_architecture-and-production-plan.md).
 
-**Status key** (describes branch `all-phases`): **Done** = built and covered by an automated test · **Built** = built, not tested or not verified against the real thing · **Partial** · **Not built** · **Excluded** = deliberately out.
+**Status key** (describes `main`): **Done** = built and covered by an automated test · **Built** = built, not tested or not verified against the real thing · **Partial** · **Not built** · **Excluded** = deliberately out.
 
 ---
 
@@ -20,7 +20,7 @@ From the Reddit and X/Twitter research ([deep research report](../research/2026-
 
 | ID | Requirement | Status |
 |---|---|---|
-| O1 | End-to-end app with a real backend and frontend | Done on `all-phases` |
+| O1 | End-to-end app with a real backend and frontend | Done |
 | O2 | Backend runs on localhost only: FastAPI + SQLite, photos as files, real accounts, hashed passwords | Done |
 | O3 | Backend is the source of truth; existing browser data is imported once | Done. Browser-only "demo mode" remains for trying the app |
 | O4 | Metric units by default | Done |
@@ -156,7 +156,7 @@ Six sections plus a Settings drawer ([DESIGN.md](../../DESIGN.md)). Bottom tab b
 - Offline sync and remote deployment in this version.
 
 ## 9. Open items
-1. Merge `all-phases` into `main`.
+1. Push `main` to GitHub.
 2. Run a real vision model, then collect at least 30 rated photos per zone before reading any accuracy figure.
 3. Run the compose stack and the new CI.
 4. Critique and accessibility pass on the UI, and a test on a real camera.

@@ -9,26 +9,25 @@ Requirement-by-requirement status: [product spec](../product/2026-12-23_research
 
 ## 1. Where the work is (as of 2026-12-23)
 
-| Location | Branch | Latest commit | Contains | Merged / pushed |
-|---|---|---|---|---|
-| `~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker` | `main` | `d936bcc` | P1 and P1.1 | On GitHub |
-| `~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker-phases` (Git worktree) | `all-phases` | `0c0a448` (code), from `3441bbe` | P1.2 to P2 partial, P4 harness | **Not merged, not pushed** |
+| Location | Branch | Contains | Merged / pushed |
+|---|---|---|---|
+| `~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker` | `main` | P1 to P2 partial, P4 harness | Merged. **Not pushed**: GitHub still has `d936bcc` (P1.1) |
+| `~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker-phases` (Git worktree) | `all-phases` | Same code, fully merged into `main` | Safe to remove once it holds no data you want |
 
-- Documentation updates made after `0c0a448` are on `all-phases`; check `git status` there.
 - The earlier worktree `fitness-tracker-p1.1` (branch `p1.1-fixes`) was merged and removed.
-- **Data warning:** the API stores accounts and photos in `data/` inside whichever folder you start it from. Do not remove the worktree while it holds real data.
+- **Data warning:** the API stores accounts and photos in `data/` inside whichever folder you start it from.
 
 To run the new app:
 
 ```bash
-cd ~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker-phases
+cd ~/Documents/Other-AI-stuff/1c-in-progress/fitness-tracker
 npm install
 npm run api     # terminal 1, port 8000
 npm run dev     # terminal 2, open the address it prints
 npm run ml      # optional terminal 3, port 8001, needs Ollama and a vision model
 ```
 
-## 2. Test results (branch `all-phases`, 2026-12-23)
+## 2. Test results (`main` after the merge, 2026-12-23)
 
 | Check | Result |
 |---|---|
@@ -41,7 +40,7 @@ npm run ml      # optional terminal 3, port 8001, needs Ollama and a vision mode
 | Live run: register, upload, suggest, delete account | Passed; suggestion correctly reports the AI as unavailable |
 | Design detector (source and sign-in page) | No findings |
 | `docker-compose config` | Valid. **Images not built, stack not run** |
-| CI on GitHub | **Not run** for this branch |
+| CI on GitHub | **Not run** for this code (not pushed) |
 | Web `Dockerfile` build | Passed for P1.1; **not repeated** since |
 | Real vision model | **Never run** |
 | Final code and security review | **Not done** (interrupted) |
@@ -102,9 +101,9 @@ All routes except health, register and login need a session.
 |---|---|---|
 | P1 | Browser-only prototype | **Done**, on `main` |
 | P1.1 | Data-safety bug fixes | **Done**, on `main` |
-| P1.2 | Storage interface, split `App.tsx` | **Done**, `all-phases` |
-| P1.3 | Backend API | **Done**, `all-phases` |
-| P1.4 | Connect frontend, sign-in, import | **Done**, `all-phases` |
+| P1.2 | Storage interface, split `App.tsx` | **Done**, on `main` |
+| P1.3 | Backend API | **Done**, on `main` |
+| P1.4 | Connect frontend, sign-in, import | **Done**, on `main` |
 | P1.4b | Suggest score | **Built**, no real model yet |
 | P1.4c | Compose and CI | **Partial**: written, not run |
 | P1.5 | Photo studio and beginner experience | **Mostly done** |
@@ -171,8 +170,8 @@ Rules: only scores set before seeing a suggestion; a fixed one-in-five test spli
 
 | # | Step | Needs your approval |
 |---|---|---|
-| 1 | Final code and security review of `all-phases` | No |
-| 2 | Commit, merge into `main`, push (the repository is public) | Yes |
+| 1 | Final code and security review | No |
+| 2 | Push `main` (the repository is public) | Yes |
 | 3 | Build and run compose | Yes: downloads |
 | 4 | Install a vision model and test suggestions | Yes: download |
 | 5 | UI critique, keyboard walkthrough, real-camera test | Camera: you |

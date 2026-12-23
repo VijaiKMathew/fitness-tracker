@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0  
 **Date:** 2026-12-23  
-**Framework:** value against effort. Status describes branch `all-phases` (not merged). Phase detail: [architecture and phased plan](../engineering/2026-12-23_architecture-and-production-plan.md).
+**Framework:** value against effort. Status describes `main`. Phase detail: [architecture and phased plan](../engineering/2026-12-23_architecture-and-production-plan.md).
 
 ---
 
@@ -23,9 +23,9 @@
 | **Dockerfile + GitHub Actions CI + `vercel.json`** | High (Skill) | Low | P2 | **Partial** | Compose and new CI not run |
 | **FastAPI + Local Ollama Vision Service (`apps/ml`)** | High | Medium | P3/P4 | **Built** | Never run with a real model |
 | **Bug fixes (backup, dates, EMA, unrated scores, Docker, 320px test)** | **Very High** | Low | **P1.1** | **Done** | |
-| **Storage interface + split `App.tsx`** | High | Medium | **P1.2** | **Done** | On all-phases |
-| **Backend `apps/api` (FastAPI + SQLite, accounts, photo files)** | **Very High** | High | **P1.3** | **Done** | On all-phases |
-| **Connect frontend + one-time import with images** | **Very High** | Medium | **P1.4** | **Done** | On all-phases |
+| **Storage interface + split `App.tsx`** | High | Medium | **P1.2** | **Done** |  |
+| **Backend `apps/api` (FastAPI + SQLite, accounts, photo files)** | **Very High** | High | **P1.3** | **Done** |  |
+| **Connect frontend + one-time import with images** | **Very High** | Medium | **P1.4** | **Done** |  |
 | **Suggest Score (API → `apps/ml` → Ollama)** | High | Medium | **P1.4b** | **Built** | Mocked model only |
 | **docker-compose + E2E and pytest in CI** | High | Medium | **P1.4c** | **Partial** | Written, not run |
 | **Today Hub + Non-Zero Day Logger (≤ 2 taps)** | **Very High** | Low | **P1.5** | **Done** |  |
